@@ -55,10 +55,10 @@
             background: #4caf50;
             color: white;
             border: none;
-            padding: 6px 12px;
-            border-radius: 4px;
+            padding: 4px 8px;
+            border-radius: 3px;
             cursor: pointer;
-            font-size: 13px;
+            font-size: 11px;
             transition: background-color 0.3s;
         }
 
@@ -78,10 +78,10 @@
             background: #2196f3;
             color: white;
             border: none;
-            padding: 6px 12px;
-            border-radius: 4px;
+            padding: 4px 8px;
+            border-radius: 3px;
             cursor: pointer;
-            font-size: 13px;
+            font-size: 11px;
         }
 
         .toolbar-right {
@@ -124,11 +124,13 @@
             background: #ff9800;
             color: white;
             border: none;
-            padding: 6px 10px;
-            border-radius: 4px;
+            padding: 4px 8px;
+            border-radius: 3px;
             cursor: pointer;
-            font-size: 12px;
+            font-size: 11px;
             margin-left: 5px;
+            text-align: center;
+            min-width: 40px;
         }
 
         .scan-btn:hover {
@@ -173,18 +175,19 @@
         .data-header {
             background: #f8f9fa;
             border-bottom: 1px solid #ddd;
-            padding: 10px 15px;
+            padding: 6px 12px;
             font-weight: 500;
             color: #333;
+            font-size: 13px;
         }
 
         .data-content {
             flex: 1;
-            padding: 10px;
+            padding: 8px;
             overflow-y: auto;
             font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-            font-size: 13px;
-            line-height: 1.4;
+            font-size: 12px;
+            line-height: 1.3;
             background: #fafafa;
             border: none;
             outline: none;
@@ -196,57 +199,63 @@
             background: #fff;
             border: 1px solid #ddd;
             border-radius: 6px;
-            padding: 15px;
+            padding: 10px;
         }
 
         .input-row {
             display: flex;
             align-items: center;
-            gap: 10px;
-            margin-bottom: 10px;
+            gap: 8px;
+            margin-bottom: 8px;
         }
 
         .input-row label {
             font-weight: 500;
             color: #333;
-            min-width: 60px;
+            min-width: 40px;
+            font-size: 12px;
         }
 
         .input-field {
             flex: 1;
-            padding: 8px 12px;
+            padding: 6px 8px;
             border: 1px solid #ddd;
             border-radius: 4px;
-            font-size: 14px;
+            font-size: 13px;
         }
 
         .input-controls {
             display: flex;
             align-items: center;
-            gap: 15px;
+            gap: 10px;
         }
 
         .control-group {
             display: flex;
             align-items: center;
-            gap: 5px;
+            gap: 3px;
+        }
+
+        .control-group label {
+            font-size: 11px;
+            min-width: auto;
         }
 
         .control-select {
-            padding: 6px 10px;
+            padding: 4px 6px;
             border: 1px solid #ddd;
             border-radius: 4px;
-            font-size: 13px;
+            font-size: 11px;
         }
 
         .send-btn {
             background: #ff9800;
             color: white;
             border: none;
-            padding: 8px 20px;
+            padding: 6px 16px;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 500;
         }
 
@@ -265,13 +274,13 @@
             right: 0;
             top: 0;
             bottom: 0;
-            width: 350px;
+            width: 280px;
             background: #fff;
             border: 1px solid #ddd;
             border-radius: 6px 0 0 6px;
             display: flex;
             flex-direction: column;
-            transform: translateX(350px);
+            transform: translateX(280px);
             transition: transform 0.3s ease;
             z-index: 10;
             box-shadow: -2px 0 8px rgba(0,0,0,0.1);
@@ -280,7 +289,7 @@
         .sidebar-log.pinned {
             position: relative;
             transform: translateX(0);
-            width: 300px;
+            width: 250px;
             border-radius: 6px;
             margin-left: 10px;
             margin-right: 10px;
@@ -293,22 +302,23 @@
 
         .log-tab {
             position: absolute;
-            left: -40px;
+            left: -30px;
             top: 20px;
             background: #2196f3;
             color: white;
-            padding: 8px 6px;
-            border-radius: 6px 0 0 6px;
+            padding: 8px 2px;
+            border-radius: 4px 0 0 4px;
             cursor: pointer;
-            font-size: 12px;
+            font-size: 10px;
             font-weight: 500;
             user-select: none;
             transition: background-color 0.3s;
+            writing-mode: vertical-lr;
+            width: 30px;
+            text-align: center;
             display: flex;
-            flex-direction: column;
             align-items: center;
-            gap: 2px;
-            width: 40px;
+            justify-content: center;
         }
 
         .log-tab:hover {
@@ -319,22 +329,14 @@
             display: none;
         }
 
-        .log-tab-icon {
-            font-size: 16px;
-        }
-
-        .log-tab-text {
-            writing-mode: vertical-lr;
-            font-size: 10px;
-        }
 
         .log-header {
             background: #f8f9fa;
             border-bottom: 1px solid #ddd;
-            padding: 8px 15px;
+            padding: 6px 12px;
             font-weight: 500;
             color: #333;
-            font-size: 14px;
+            font-size: 12px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -347,11 +349,11 @@
 
         .log-content {
             flex: 1;
-            padding: 10px;
+            padding: 8px;
             overflow-y: auto;
             font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-            font-size: 12px;
-            line-height: 1.3;
+            font-size: 11px;
+            line-height: 1.2;
             background: #fafafa;
         }
 
@@ -396,10 +398,10 @@
             background: #757575;
             color: white;
             border: none;
-            padding: 6px 12px;
-            border-radius: 4px;
+            padding: 4px 8px;
+            border-radius: 3px;
             cursor: pointer;
-            font-size: 13px;
+            font-size: 11px;
         }
 
         .clear-btn:hover {
@@ -415,7 +417,7 @@
             <select id="deviceSelect" class="device-select">
                 <option value="">点击扫描按钮...</option>
             </select>
-            <button id="scanBtn" class="scan-btn" title="扫描串口设备">🔍</button>
+            <button id="scanBtn" class="scan-btn" title="扫描串口设备">扫描</button>
         </div>
         <button id="connectBtn" class="connect-btn">连接</button>
         
@@ -481,10 +483,7 @@
 
         <!-- 侧边日志面板 -->
         <div class="sidebar-log" id="sidebarLog">
-            <div class="log-tab" onclick="togglePin()">
-                <div class="log-tab-icon">📋</div>
-                <div class="log-tab-text">日志</div>
-            </div>
+            <div class="log-tab" onclick="togglePin()">日志</div>
             <div class="log-header">
                 <span>连接日志</span>
                 <div class="log-controls">
@@ -602,7 +601,7 @@
             try {
                 isScanning = true;
                 scanBtn.disabled = true;
-                scanBtn.textContent = '⏳';
+                scanBtn.textContent = '扫描中';
                 deviceSelect.innerHTML = '<option value="">扫描中...</option>';
                 const startTime = Date.now();
                 addLogEntry('正在扫描串口设备...', 'info');
@@ -645,7 +644,7 @@
             } finally {
                 isScanning = false;
                 scanBtn.disabled = false;
-                scanBtn.textContent = '🔍';
+                scanBtn.textContent = '扫描';
             }
         }
 
