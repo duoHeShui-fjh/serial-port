@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DHS串口调试助手</title>
+    <title>串口助手</title>
     <style>
         * {
             margin: 0;
@@ -139,6 +139,7 @@
             background: #ccc;
             cursor: not-allowed;
         }
+
 
         /* 主内容区 */
         .main-content {
@@ -412,7 +413,7 @@
         <div class="device-section">
             <label for="deviceSelect">设备:</label>
             <select id="deviceSelect" class="device-select">
-                <option value="">请选择串口设备...</option>
+                <option value="">点击扫描按钮...</option>
             </select>
             <button id="scanBtn" class="scan-btn" title="扫描串口设备">🔍</button>
         </div>
@@ -589,57 +590,75 @@
             }
         }
 
+        let isScanning = false;
+        
         // 扫描串口设备
-        async function scanSerialPorts() {
-            const scanBtn = document.getElementById('scanBtn');
+        async function scanSerialPorts(selectFirst = false) {
+            if (isScanning) return; // 只防止同时进行多个扫描
+            
             const deviceSelect = document.getElementById('deviceSelect');
+            const scanBtn = document.getElementById('scanBtn');
             
             try {
+                isScanning = true;
                 scanBtn.disabled = true;
                 scanBtn.textContent = '⏳';
+                deviceSelect.innerHTML = '<option value="">扫描中...</option>';
+                const startTime = Date.now();
                 addLogEntry('正在扫描串口设备...', 'info');
                 
                 const ports = await ipcRenderer.invoke('scan-serial-ports');
+                const scanTime = Date.now() - startTime;
                 availablePorts = ports;
                 
                 // 清空现有选项
-                deviceSelect.innerHTML = '<option value="">请选择串口设备...</option>';
+                deviceSelect.innerHTML = '';
                 
                 if (ports.length === 0) {
-                    addLogEntry('未找到可用的串口设备', 'error');
-                    deviceSelect.innerHTML += '<option value="" disabled>未找到设备</option>';
+                    addLogEntry(`扫描完成 (${scanTime}ms) - 未找到可用的串口设备`, 'error');
+                    // 没有设备时保持空白
                 } else {
-                    addLogEntry(`找到 ${ports.length} 个有效串口设备`, 'success');
-                    ports.forEach(port => {
+                    addLogEntry(`扫描完成 (${scanTime}ms) - 找到 ${ports.length} 个设备`, 'success');
+                    // 批量创建选项，减少DOM操作
+                    const options = ports.map(port => {
                         const option = document.createElement('option');
                         option.value = port.path;
-                        option.textContent = `${port.path}${port.manufacturer ? ` (${port.manufacturer})` : ''}`;
-                        deviceSelect.appendChild(option);
-                        // 在日志中显示每个设备
-                        addLogEntry(`  - ${port.path} ${port.manufacturer ? `[${port.manufacturer}]` : ''}`, 'info');
+                        option.textContent = port.path;
+                        return option;
                     });
+                    
+                    // 一次性添加所有选项
+                    options.forEach(option => deviceSelect.appendChild(option));
+                    
+                    // 如果需要自动选择第一个设备
+                    if (selectFirst && ports.length > 0) {
+                        deviceSelect.value = ports[0].path;
+                        addLogEntry(`自动选择: ${ports[0].path}`, 'success');
+                        // 触发change事件
+                        const changeEvent = new Event('change');
+                        deviceSelect.dispatchEvent(changeEvent);
+                    }
                 }
             } catch (error) {
                 addLogEntry('扫描串口设备失败: ' + error.message, 'error');
+                deviceSelect.innerHTML = ''; // 扫描失败时也保持空白
             } finally {
+                isScanning = false;
                 scanBtn.disabled = false;
                 scanBtn.textContent = '🔍';
             }
         }
 
         // 扫描按钮事件
-        document.getElementById('scanBtn').addEventListener('click', scanSerialPorts);
+        document.getElementById('scanBtn').addEventListener('click', function() {
+            scanSerialPorts();
+        });
 
         // 设备选择变化事件
         document.getElementById('deviceSelect').addEventListener('change', function() {
             const selectedPort = this.value;
             if (selectedPort) {
                 addLogEntry('选择设备: ' + selectedPort, 'info');
-                // 更新状态栏显示
-                const deviceInfo = availablePorts.find(port => port.path === selectedPort);
-                if (deviceInfo && deviceInfo.manufacturer) {
-                    addLogEntry(`设备信息: ${deviceInfo.manufacturer}`, 'info');
-                }
             }
         });
 
@@ -648,9 +667,7 @@
         
         // 页面加载完成后自动扫描一次
         window.addEventListener('DOMContentLoaded', () => {
-            setTimeout(() => {
-                scanSerialPorts();
-            }, 500);
+            scanSerialPorts(true); // true表示自动选择第一个设备
         });
     </script>
 </body>

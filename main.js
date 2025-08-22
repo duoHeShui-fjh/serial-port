@@ -44,17 +44,13 @@ app.on('activate', () => {
 // 串口扫描API
 ipcMain.handle('scan-serial-ports', async () => {
   try {
-    const allPorts = await SerialPort.list();
+    // 添加超时机制，避免扫描卡住
+    const scanPromise = SerialPort.list();
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('扫描超时')), 3000)
+    );
     
-    // 调试：打印所有发现的设备
-    console.log('所有扫描到的串口设备:');
-    allPorts.forEach(port => {
-      console.log(`  路径: ${port.path}`);
-      console.log(`  制造商: ${port.manufacturer || '未知'}`);
-      console.log(`  厂商ID: ${port.vendorId || '无'}`);
-      console.log(`  产品ID: ${port.productId || '无'}`);
-      console.log('  ---');
-    });
+    const allPorts = await Promise.race([scanPromise, timeoutPromise]);
     
     // 严格过滤有效的串口设备
     const validPorts = allPorts.filter(port => {
@@ -94,8 +90,6 @@ ipcMain.handle('scan-serial-ports', async () => {
       // 其他平台：只返回有完整厂商信息的设备
       return hasValidInfo;
     });
-    
-    console.log(`过滤结果: ${allPorts.length} 个原始设备 -> ${validPorts.length} 个有效设备`);
     
     return validPorts.map(port => ({
       path: port.path,
