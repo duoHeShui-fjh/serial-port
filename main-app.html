@@ -218,10 +218,14 @@
 
         .input-field {
             flex: 1;
-            padding: 6px 8px;
+            padding: 0 8px;
             border: 1px solid #ddd;
             border-radius: 4px;
             font-size: 13px;
+            height: 28px;
+            line-height: 28px;
+            box-sizing: border-box;
+            vertical-align: middle;
         }
 
         .input-controls {
@@ -252,11 +256,16 @@
             background: #ff9800;
             color: white;
             border: none;
-            padding: 6px 16px;
+            padding: 4px 16px;
             border-radius: 4px;
             cursor: pointer;
             font-size: 13px;
             font-weight: 500;
+            height: 28px;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .send-btn:hover {
@@ -287,7 +296,7 @@
         }
 
         /* 侧边设置面板 */
-        .sidebar-settings {
+        .sidebar-settings, .sidebar-send-settings {
             position: absolute;
             right: 0;
             top: 0;
@@ -304,7 +313,7 @@
             box-shadow: -2px 0 8px rgba(0,0,0,0.1);
         }
 
-        .sidebar-settings.pinned {
+        .sidebar-settings.pinned, .sidebar-send-settings.pinned {
             position: relative;
             transform: translateX(0);
             width: 250px;
@@ -314,8 +323,12 @@
             flex-shrink: 0;
         }
 
-        .sidebar-settings:hover:not(.pinned) {
+        .sidebar-settings:hover:not(.pinned), .sidebar-send-settings:hover:not(.pinned) {
             transform: translateX(0);
+        }
+        
+        .sidebar-send-settings {
+            z-index: 20; /* 确保发送设置面板在串口配置面板之上 */
         }
 
         .sidebar-log.pinned {
@@ -337,7 +350,7 @@
             left: -30px;
             background: #2196f3;
             color: white;
-            padding: 8px 2px;
+            padding: 10px 2px;
             border-radius: 4px 0 0 4px;
             cursor: pointer;
             font-size: 10px;
@@ -350,6 +363,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            min-height: 40px; /* 确保最小高度 */
+            box-sizing: border-box;
         }
 
         .log-tab {
@@ -357,12 +372,22 @@
         }
 
         .settings-tab {
-            top: 60px;
+            top: 80px; /* 日志磁铁(20px + 40px高度 + 20px内边距) = 80px */
             background: #ff9800;
+            min-height: 50px; /* "串口配置"文字较长，需要更大高度 */
         }
 
         .settings-tab:hover {
             background: #f57c00;
+        }
+        
+        .send-settings-tab {
+            top: 150px; /* 串口配置磁铁(80px + 50px高度 + 20px内边距) = 150px */
+            background: #9c27b0;
+        }
+
+        .send-settings-tab:hover {
+            background: #7b1fa2;
         }
 
         .log-tab:hover {
@@ -370,7 +395,8 @@
         }
 
         .sidebar-log.pinned .log-tab,
-        .sidebar-settings.pinned .settings-tab {
+        .sidebar-settings.pinned .settings-tab,
+        .sidebar-send-settings.pinned .send-settings-tab {
             display: none;
         }
 
@@ -550,33 +576,6 @@
                     <input type="text" class="input-field" id="inputField" placeholder="请输入要发送的数据...">
                     <button class="send-btn" id="sendBtn">发送</button>
                 </div>
-                <div class="input-controls">
-                    <div class="control-group">
-                        <label>换行:</label>
-                        <select class="control-select" id="lineEndingSelect">
-                            <option value="LF">LF</option>
-                            <option value="CR">CR</option>
-                            <option value="CRLF">CR+LF</option>
-                            <option value="NONE">无</option>
-                        </select>
-                    </div>
-                    <div class="control-group">
-                        <label>字符延迟:</label>
-                        <select class="control-select" id="charDelaySelect">
-                            <option value="0">0 ms</option>
-                            <option value="10">10 ms</option>
-                            <option value="50">50 ms</option>
-                            <option value="100">100 ms</option>
-                        </select>
-                    </div>
-                    <div class="control-group">
-                        <label>格式:</label>
-                        <select class="control-select" id="formatSelect">
-                            <option value="text">文本</option>
-                            <option value="hex">十六进制</option>
-                        </select>
-                    </div>
-                </div>
             </div>
         </div>
 
@@ -594,7 +593,7 @@
             </div>
         </div>
 
-        <!-- 侧边设置面板 -->
+        <!-- 侧边串口配置面板 -->
         <div class="sidebar-settings" id="sidebarSettings">
             <div class="sidebar-tab settings-tab" onclick="toggleSettingsPin()">串口配置</div>
             <div class="settings-header">
@@ -654,6 +653,47 @@
                             <option value="none" selected>无</option>
                             <option value="xon-xoff">软件流控</option>
                             <option value="rts-cts">硬件流控</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 侧边发送设置面板 -->
+        <div class="sidebar-send-settings" id="sidebarSendSettings">
+            <div class="sidebar-tab send-settings-tab" onclick="toggleSendSettingsPin()">设置</div>
+            <div class="settings-header">
+                <span>发送设置</span>
+                <div class="log-controls">
+                    <button class="pin-btn" id="sendSettingsPinBtn" onclick="toggleSendSettingsPin()" title="固定侧边栏">📌</button>
+                </div>
+            </div>
+            <div class="settings-content" id="sendSettingsContent">
+                <div class="settings-section">
+                    <h3>发送设置</h3>
+                    <div class="settings-row">
+                        <label class="settings-label">换行:</label>
+                        <select class="settings-control" id="lineEndingSelect">
+                            <option value="LF">LF</option>
+                            <option value="CR">CR</option>
+                            <option value="CRLF">CR+LF</option>
+                            <option value="NONE">无</option>
+                        </select>
+                    </div>
+                    <div class="settings-row">
+                        <label class="settings-label">字符延迟:</label>
+                        <select class="settings-control" id="charDelaySelect">
+                            <option value="0">0 ms</option>
+                            <option value="10">10 ms</option>
+                            <option value="50">50 ms</option>
+                            <option value="100">100 ms</option>
+                        </select>
+                    </div>
+                    <div class="settings-row">
+                        <label class="settings-label">格式:</label>
+                        <select class="settings-control" id="formatSelect">
+                            <option value="text">文本</option>
+                            <option value="hex">十六进制</option>
                         </select>
                     </div>
                 </div>
@@ -732,6 +772,7 @@
         // 固定日志面板
         let isLogPinned = false;
         let isSettingsPinned = false;
+        let isSendSettingsPinned = false;
         
         function toggleLogPin() {
             const sidebar = document.getElementById('sidebarLog');
@@ -757,6 +798,23 @@
             isSettingsPinned = !isSettingsPinned;
             
             if (isSettingsPinned) {
+                sidebar.classList.add('pinned');
+                pinBtn.classList.add('pinned');
+                pinBtn.title = '取消固定';
+            } else {
+                sidebar.classList.remove('pinned');
+                pinBtn.classList.remove('pinned');
+                pinBtn.title = '固定侧边栏';
+            }
+        }
+
+        function toggleSendSettingsPin() {
+            const sidebar = document.getElementById('sidebarSendSettings');
+            const pinBtn = document.getElementById('sendSettingsPinBtn');
+            
+            isSendSettingsPinned = !isSendSettingsPinned;
+            
+            if (isSendSettingsPinned) {
                 sidebar.classList.add('pinned');
                 pinBtn.classList.add('pinned');
                 pinBtn.title = '取消固定';
@@ -839,6 +897,7 @@
             }
         });
 
+
         // 初始化
         document.getElementById('sendBtn').disabled = true;
         
@@ -874,6 +933,16 @@
                     element.addEventListener('change', function() {
                         updateSerialConfigStatus();
                         addLogEntry(`配置更新: ${this.previousElementSibling.textContent} = ${this.options[this.selectedIndex].text}`, 'info');
+                    });
+                }
+            });
+            
+            // 添加发送设置变更监听器
+            ['lineEndingSelect', 'charDelaySelect', 'formatSelect'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('change', function() {
+                        addLogEntry(`发送设置更新: ${this.previousElementSibling.textContent} = ${this.options[this.selectedIndex].text}`, 'info');
                     });
                 }
             });
