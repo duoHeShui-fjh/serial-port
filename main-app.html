@@ -24,11 +24,12 @@
         .toolbar {
             background: #fff;
             border-bottom: 1px solid #ddd;
-            padding: 10px 15px;
+            padding: 6px 15px;
             display: flex;
             align-items: center;
             gap: 15px;
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            font-size: 13px;
         }
 
         .device-section {
@@ -43,21 +44,21 @@
         }
 
         .device-select {
-            padding: 6px 12px;
+            padding: 4px 8px;
             border: 1px solid #ddd;
             border-radius: 4px;
-            font-size: 14px;
-            min-width: 150px;
+            font-size: 13px;
+            min-width: 130px;
         }
 
         .connect-btn {
             background: #4caf50;
             color: white;
             border: none;
-            padding: 8px 16px;
+            padding: 6px 12px;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 14px;
+            font-size: 13px;
             transition: background-color 0.3s;
         }
 
@@ -77,11 +78,42 @@
             background: #2196f3;
             color: white;
             border: none;
-            padding: 8px 16px;
+            padding: 6px 12px;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 14px;
+            font-size: 13px;
+        }
+
+        .toolbar-right {
             margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .status-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ccc;
+        }
+
+        .status-dot.connected {
+            background: #4caf50;
         }
 
         .settings-btn:hover {
@@ -92,9 +124,17 @@
         .main-content {
             flex: 1;
             display: flex;
+            padding: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .content-left {
+            flex: 1;
+            display: flex;
             flex-direction: column;
-            padding: 10px;
             gap: 10px;
+            padding: 10px;
             overflow: hidden;
         }
 
@@ -198,14 +238,73 @@
             cursor: not-allowed;
         }
 
-        /* 日志显示区 */
-        .log-section {
+        /* 侧边日志面板 */
+        .sidebar-log {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 350px;
             background: #fff;
             border: 1px solid #ddd;
-            border-radius: 6px;
-            height: 150px;
+            border-radius: 6px 0 0 6px;
             display: flex;
             flex-direction: column;
+            transform: translateX(350px);
+            transition: transform 0.3s ease;
+            z-index: 10;
+            box-shadow: -2px 0 8px rgba(0,0,0,0.1);
+        }
+
+        .sidebar-log.pinned {
+            position: relative;
+            transform: translateX(0);
+            width: 300px;
+            border-radius: 6px;
+            margin-left: 10px;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-log:hover:not(.pinned) {
+            transform: translateX(0);
+        }
+
+        .log-tab {
+            position: absolute;
+            left: -40px;
+            top: 20px;
+            background: #2196f3;
+            color: white;
+            padding: 8px 6px;
+            border-radius: 6px 0 0 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            user-select: none;
+            transition: background-color 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            width: 40px;
+        }
+
+        .log-tab:hover {
+            background: #1976d2;
+        }
+
+        .sidebar-log.pinned .log-tab {
+            display: none;
+        }
+
+        .log-tab-icon {
+            font-size: 16px;
+        }
+
+        .log-tab-text {
+            writing-mode: vertical-lr;
+            font-size: 10px;
         }
 
         .log-header {
@@ -215,6 +314,14 @@
             font-weight: 500;
             color: #333;
             font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .log-controls {
+            display: flex;
+            gap: 5px;
         }
 
         .log-content {
@@ -244,39 +351,25 @@
             color: #4caf50;
         }
 
-        /* 状态栏 */
-        .status-bar {
-            background: #fff;
-            border-top: 1px solid #ddd;
-            padding: 8px 15px;
-            font-size: 13px;
+        .pin-btn {
+            background: none;
+            border: none;
             color: #666;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 3px;
+            font-size: 14px;
+            line-height: 1;
         }
 
-        .status-left {
-            display: flex;
-            gap: 20px;
+        .pin-btn:hover {
+            background: #e0e0e0;
         }
 
-        .status-indicator {
-            display: flex;
-            align-items: center;
-            gap: 5px;
+        .pin-btn.pinned {
+            color: #2196f3;
         }
 
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #ccc;
-        }
-
-        .status-dot.connected {
-            background: #4caf50;
-        }
 
         .clear-btn {
             background: #757575;
@@ -307,77 +400,82 @@
             </select>
         </div>
         <button id="connectBtn" class="connect-btn">连接</button>
-        <button id="settingsBtn" class="settings-btn">设置</button>
+        
+        <div class="toolbar-right">
+            <div class="status-info">
+                <div class="status-indicator">
+                    <span class="status-dot" id="connectionStatus"></span>
+                    <span id="connectionText">未连接</span>
+                </div>
+                <div class="status-indicator">
+                    <span>波特率: 921600 @ 8-N-1</span>
+                </div>
+            </div>
+            <button id="settingsBtn" class="settings-btn">设置</button>
+        </div>
     </div>
 
     <!-- 主内容区 -->
     <div class="main-content">
-        <!-- 数据显示区 -->
-        <div class="data-display">
-            <div class="data-header">接收数据</div>
-            <textarea class="data-content" id="dataContent" placeholder="接收到的数据将在此显示..."></textarea>
+        <div class="content-left">
+            <!-- 数据显示区 -->
+            <div class="data-display">
+                <div class="data-header">接收数据</div>
+                <textarea class="data-content" id="dataContent" placeholder="接收到的数据将在此显示..."></textarea>
+            </div>
+
+            <!-- 输入控制区 -->
+            <div class="input-section">
+                <div class="input-row">
+                    <label>输入:</label>
+                    <input type="text" class="input-field" id="inputField" placeholder="请输入要发送的数据...">
+                    <button class="send-btn" id="sendBtn">发送</button>
+                </div>
+                <div class="input-controls">
+                    <div class="control-group">
+                        <label>换行:</label>
+                        <select class="control-select" id="lineEndingSelect">
+                            <option value="LF">LF</option>
+                            <option value="CR">CR</option>
+                            <option value="CRLF">CR+LF</option>
+                            <option value="NONE">无</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>字符延迟:</label>
+                        <select class="control-select" id="charDelaySelect">
+                            <option value="0">0 ms</option>
+                            <option value="10">10 ms</option>
+                            <option value="50">50 ms</option>
+                            <option value="100">100 ms</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>格式:</label>
+                        <select class="control-select" id="formatSelect">
+                            <option value="text">文本</option>
+                            <option value="hex">十六进制</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <!-- 输入控制区 -->
-        <div class="input-section">
-            <div class="input-row">
-                <label>输入:</label>
-                <input type="text" class="input-field" id="inputField" placeholder="请输入要发送的数据...">
-                <button class="send-btn" id="sendBtn">发送</button>
+        <!-- 侧边日志面板 -->
+        <div class="sidebar-log" id="sidebarLog">
+            <div class="log-tab" onclick="togglePin()">
+                <div class="log-tab-icon">📋</div>
+                <div class="log-tab-text">日志</div>
             </div>
-            <div class="input-controls">
-                <div class="control-group">
-                    <label>换行:</label>
-                    <select class="control-select" id="lineEndingSelect">
-                        <option value="LF">LF</option>
-                        <option value="CR">CR</option>
-                        <option value="CRLF">CR+LF</option>
-                        <option value="NONE">无</option>
-                    </select>
-                </div>
-                <div class="control-group">
-                    <label>字符延迟:</label>
-                    <select class="control-select" id="charDelaySelect">
-                        <option value="0">0 ms</option>
-                        <option value="10">10 ms</option>
-                        <option value="50">50 ms</option>
-                        <option value="100">100 ms</option>
-                    </select>
-                </div>
-                <div class="control-group">
-                    <label>格式:</label>
-                    <select class="control-select" id="formatSelect">
-                        <option value="text">文本</option>
-                        <option value="hex">十六进制</option>
-                    </select>
-                </div>
-            </div>
-        </div>
-
-        <!-- 日志显示区 -->
-        <div class="log-section">
             <div class="log-header">
-                连接日志
-                <button class="clear-btn" id="clearLogBtn">清除</button>
+                <span>连接日志</span>
+                <div class="log-controls">
+                    <button class="pin-btn" id="pinBtn" onclick="togglePin()" title="固定侧边栏">📌</button>
+                    <button class="clear-btn" id="clearLogBtn">清除</button>
+                </div>
             </div>
             <div class="log-content" id="logContent">
             </div>
-        </div>
-    </div>
-
-    <!-- 状态栏 -->
-    <div class="status-bar">
-        <div class="status-left">
-            <div class="status-indicator">
-                <span class="status-dot" id="connectionStatus"></span>
-                <span id="connectionText">未连接</span>
-            </div>
-            <div class="status-indicator">
-                <span>设备: /dev/ttyUSB0</span>
-            </div>
-        </div>
-        <div class="status-right">
-            <span>波特率: 921600 @ 8-N-1</span>
         </div>
     </div>
 
@@ -450,6 +548,26 @@
             entry.textContent = `[${timestamp}] ${message}`;
             logContent.appendChild(entry);
             logContent.scrollTop = logContent.scrollHeight;
+        }
+
+        // 固定日志面板
+        let isLogPinned = false;
+        
+        function togglePin() {
+            const sidebar = document.getElementById('sidebarLog');
+            const pinBtn = document.getElementById('pinBtn');
+            
+            isLogPinned = !isLogPinned;
+            
+            if (isLogPinned) {
+                sidebar.classList.add('pinned');
+                pinBtn.classList.add('pinned');
+                pinBtn.title = '取消固定';
+            } else {
+                sidebar.classList.remove('pinned');
+                pinBtn.classList.remove('pinned');
+                pinBtn.title = '固定侧边栏';
+            }
         }
 
         // 初始化
