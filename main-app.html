@@ -380,7 +380,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            min-height: 40px; /* 确保最小高度 */
+            height: 50px; /* 统一高度 */
             box-sizing: border-box;
             z-index: 999;
         }
@@ -398,9 +398,8 @@
         }
 
         .settings-tab {
-            top: 80px; /* 日志磁铁(20px + 40px高度 + 20px内边距) = 80px */
+            top: 90px; /* 日志磁铁(20px + 50px高度 + 20px间距) = 90px */
             background: #ff9800;
-            min-height: 50px; /* "串口配置"文字较长，需要更大高度 */
         }
 
         .settings-tab:hover {
@@ -408,7 +407,7 @@
         }
         
         .send-settings-tab {
-            top: 150px; /* 串口配置磁铁(80px + 50px高度 + 20px内边距) = 150px */
+            top: 160px; /* 配置磁铁(90px + 50px高度 + 20px间距) = 160px */
             background: #9c27b0;
         }
 
@@ -637,11 +636,11 @@
             </div>
         </div>
 
-        <!-- 侧边串口配置面板 -->
+        <!-- 侧边配置面板 -->
         <div class="sidebar-settings" id="sidebarSettings">
-            <div class="sidebar-tab settings-tab" id="settingsTab">串口配置</div>
+            <div class="sidebar-tab settings-tab" id="settingsTab">配置</div>
             <div class="settings-header">
-                <span>串口配置</span>
+                <span>配置</span>
                 <div class="log-controls">
                     <button class="share-btn" id="settingsShareBtn" title="在新窗口打开">🔗</button>
                 </div>
@@ -923,7 +922,7 @@
         // 初始化
         document.getElementById('sendBtn').disabled = true;
         
-        // 更新右上角串口配置状态显示
+        // 更新右上角配置状态显示
         function updateSerialConfigStatus() {
             const baudrate = document.getElementById('baudrateSelect').value;
             const databits = document.getElementById('databitsSelect').value;
@@ -1280,7 +1279,7 @@
             if (settingsShareBtn) {
                 settingsShareBtn.addEventListener('click', async () => {
                     if (openWindows.settings) {
-                        addLogEntry('串口配置窗口已存在', 'info');
+                        addLogEntry('配置窗口已存在', 'info');
                         return;
                     }
                     try {
@@ -1296,7 +1295,7 @@
                                 settingsPanel.classList.remove('expanded');
                             }
                             openWindows.settings = true;
-                            addLogEntry('已在新窗口打开串口配置', 'info');
+                            addLogEntry('已在新窗口打开配置', 'info');
                             
                             // 同步当前设置到新窗口
                             setTimeout(() => {
@@ -1376,7 +1375,7 @@
                     if (data.parity) document.getElementById('paritySelect').value = data.parity;
                     // 更新状态栏显示
                     updateSerialConfigStatus();
-                    addLogEntry('串口配置已同步', 'info');
+                    addLogEntry('配置已同步', 'info');
                 } else if (data.type === 'send-settings-update') {
                     // 更新主窗口的发送设置
                     if (data.lineEnding) document.getElementById('lineEndingSelect').value = data.lineEnding;
@@ -1391,7 +1390,7 @@
             function getPanelDisplayName(panelType) {
                 switch (panelType) {
                     case 'log': return '连接日志';
-                    case 'settings': return '串口配置';
+                    case 'settings': return '配置';
                     case 'sendSettings': return '发送设置';
                     default: return '面板';
                 }

@@ -189,7 +189,7 @@ ipcMain.handle('update-main-window-data', async (event, data) => {
 function getPanelTitle(panelType) {
   switch (panelType) {
     case 'log': return '连接日志 - 串口助手';
-    case 'settings': return '串口配置 - 串口助手';
+    case 'settings': return '配置 - 串口助手';
     case 'sendSettings': return '发送设置 - 串口助手';
     default: return '面板窗口 - 串口助手';
   }
@@ -204,20 +204,34 @@ function generatePanelHTML(panelType) {
         margin: 0;
         padding: 20px;
         background: #f5f5f5;
+        height: 100vh;
+        box-sizing: border-box;
       }
       .panel-container {
         background: #fff;
         border-radius: 8px;
         padding: 20px;
         box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        height: calc(100vh - 40px);
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+      }
+      .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-shrink: 0;
       }
       .panel-title {
         font-size: 18px;
         font-weight: 600;
-        margin-bottom: 20px;
         color: #333;
         border-bottom: 2px solid #2196f3;
         padding-bottom: 10px;
+        margin: 0;
+        flex: 1;
       }
       .form-row {
         display: flex;
@@ -242,11 +256,12 @@ function generatePanelHTML(panelType) {
         border: 1px solid #ddd;
         border-radius: 4px;
         padding: 15px;
-        height: 400px;
+        flex: 1;
         overflow-y: auto;
         font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
         font-size: 12px;
         line-height: 1.4;
+        min-height: 0;
       }
       .clear-btn {
         background: #757575;
@@ -256,10 +271,17 @@ function generatePanelHTML(panelType) {
         border-radius: 4px;
         cursor: pointer;
         font-size: 13px;
-        margin-top: 10px;
+        flex-shrink: 0;
+        margin-left: 20px;
       }
       .clear-btn:hover {
         background: #616161;
+      }
+      .form-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 10px 0;
+        min-height: 0;
       }
     </style>
   `;
@@ -275,11 +297,13 @@ function generatePanelHTML(panelType) {
         </head>
         <body>
           <div class="panel-container">
-            <div class="panel-title">连接日志</div>
+            <div class="panel-header">
+              <div class="panel-title">连接日志</div>
+              <button class="clear-btn" onclick="clearLog()">清除日志</button>
+            </div>
             <div class="log-container" id="logContainer">
               日志内容将在这里显示...
             </div>
-            <button class="clear-btn" onclick="clearLog()">清除日志</button>
           </div>
           <script>
             function clearLog() {
@@ -305,13 +329,16 @@ function generatePanelHTML(panelType) {
         <html>
         <head>
           <meta charset="UTF-8">
-          <title>串口配置</title>
+          <title>配置</title>
           ${baseStyles}
         </head>
         <body>
           <div class="panel-container">
-            <div class="panel-title">串口配置</div>
-            <div class="form-row">
+            <div class="panel-header">
+              <div class="panel-title">配置</div>
+            </div>
+            <div class="form-content">
+              <div class="form-row">
               <label class="form-label">波特率:</label>
               <select class="form-control">
                 <option value="9600">9600</option>
@@ -356,6 +383,7 @@ function generatePanelHTML(panelType) {
                 <option value="xon-xoff">软件流控</option>
                 <option value="rts-cts">硬件流控</option>
               </select>
+            </div>
             </div>
           </div>
           <script>
@@ -408,8 +436,11 @@ function generatePanelHTML(panelType) {
         </head>
         <body>
           <div class="panel-container">
-            <div class="panel-title">发送设置</div>
-            <div class="form-row">
+            <div class="panel-header">
+              <div class="panel-title">发送设置</div>
+            </div>
+            <div class="form-content">
+              <div class="form-row">
               <label class="form-label">换行:</label>
               <select class="form-control">
                 <option value="LF">LF</option>
@@ -437,6 +468,7 @@ function generatePanelHTML(panelType) {
             <div class="form-row">
               <label class="form-label">发送后清空:</label>
               <input type="checkbox" checked>
+            </div>
             </div>
           </div>
           <script>
