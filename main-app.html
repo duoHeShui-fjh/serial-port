@@ -528,7 +528,7 @@
                     <span id="connectionText">未连接</span>
                 </div>
                 <div class="status-indicator">
-                    <span>波特率: 921600 @ 8-N-1</span>
+                    <span id="serialConfigStatus">波特率: 921600 @ 8-N-1</span>
                 </div>
             </div>
         </div>
@@ -596,9 +596,9 @@
 
         <!-- 侧边设置面板 -->
         <div class="sidebar-settings" id="sidebarSettings">
-            <div class="sidebar-tab settings-tab" onclick="toggleSettingsPin()">设置</div>
+            <div class="sidebar-tab settings-tab" onclick="toggleSettingsPin()">串口配置</div>
             <div class="settings-header">
-                <span>串口设置</span>
+                <span>串口配置</span>
                 <div class="log-controls">
                     <button class="pin-btn" id="settingsPinBtn" onclick="toggleSettingsPin()" title="固定侧边栏">📌</button>
                 </div>
@@ -842,9 +842,41 @@
         // 初始化
         document.getElementById('sendBtn').disabled = true;
         
+        // 更新右上角串口配置状态显示
+        function updateSerialConfigStatus() {
+            const baudrate = document.getElementById('baudrateSelect').value;
+            const databits = document.getElementById('databitsSelect').value;
+            const stopbits = document.getElementById('stopbitsSelect').value;
+            const parity = document.getElementById('paritySelect').value;
+            
+            // 格式化校验位显示
+            let parityChar = 'N';
+            switch(parity) {
+                case 'even': parityChar = 'E'; break;
+                case 'odd': parityChar = 'O'; break;
+                case 'mark': parityChar = 'M'; break;
+                case 'space': parityChar = 'S'; break;
+                default: parityChar = 'N'; break;
+            }
+            
+            const configText = `波特率: ${baudrate} @ ${databits}-${parityChar}-${stopbits}`;
+            document.getElementById('serialConfigStatus').textContent = configText;
+        }
+        
         // 页面加载完成后自动扫描一次
         window.addEventListener('DOMContentLoaded', () => {
             scanSerialPorts(true); // true表示自动选择第一个设备
+            
+            // 添加配置变更监听器
+            ['baudrateSelect', 'databitsSelect', 'stopbitsSelect', 'paritySelect'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('change', function() {
+                        updateSerialConfigStatus();
+                        addLogEntry(`配置更新: ${this.previousElementSibling.textContent} = ${this.options[this.selectedIndex].text}`, 'info');
+                    });
+                }
+            });
         });
     </script>
 </body>
