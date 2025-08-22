@@ -1,0 +1,14 @@
+{
+  "name": "dhs-port",
+  "version": "1.0.0",
+  "main": "main.js",   
+  "directories": {
+    "example": "example"
+  },
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "dhs",
+  "license": "ISC",
+  "description": "serial port"
+}
