@@ -322,7 +322,7 @@
             flex-direction: column;
             transform: translateX(280px);
             transition: transform 0.3s ease;
-            z-index: 10;
+            z-index: 100; /* 基础层级 */
             box-shadow: -2px 0 8px rgba(0,0,0,0.1);
         }
 
@@ -340,39 +340,25 @@
             flex-direction: column;
             transform: translateX(280px);
             transition: transform 0.3s ease;
-            z-index: 15;
+            z-index: 100; /* 基础层级，与日志面板相同 */
             box-shadow: -2px 0 8px rgba(0,0,0,0.1);
         }
 
-        .sidebar-settings.pinned, .sidebar-send-settings.pinned {
-            position: relative;
-            transform: translateX(0);
-            width: 250px;
-            border-radius: 6px;
-            margin-left: 10px;
-            margin-right: 10px;
-            flex-shrink: 0;
+        /* 当前展开的面板 */
+        .sidebar-log.expanded,
+        .sidebar-settings.expanded,
+        .sidebar-send-settings.expanded {
+            z-index: 500; /* 展开时提升层级 */
         }
 
-        .sidebar-settings:hover:not(.pinned), .sidebar-send-settings:hover:not(.pinned) {
+        /* 移除悬停展开效果，改为点击展开 */
+        .sidebar-settings.expanded, .sidebar-send-settings.expanded {
             transform: translateX(0);
         }
         
-        .sidebar-send-settings {
-            z-index: 20; /* 确保发送设置面板在串口配置面板之上 */
-        }
 
-        .sidebar-log.pinned {
-            position: relative;
-            transform: translateX(0);
-            width: 250px;
-            border-radius: 6px;
-            margin-left: 10px;
-            margin-right: 10px;
-            flex-shrink: 0;
-        }
 
-        .sidebar-log:hover:not(.pinned) {
+        .sidebar-log.expanded {
             transform: translateX(0);
         }
 
@@ -383,7 +369,7 @@
             color: white;
             padding: 10px 2px;
             border-radius: 4px 0 0 4px;
-            cursor: pointer;
+            cursor: grab;
             font-size: 10px;
             font-weight: 500;
             user-select: none;
@@ -396,6 +382,15 @@
             justify-content: center;
             min-height: 40px; /* 确保最小高度 */
             box-sizing: border-box;
+            z-index: 999;
+        }
+
+        .sidebar-tab:active,
+        .sidebar-tab.dragging {
+            cursor: grabbing;
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            z-index: 1000; /* 拖拽时层级更高 */
         }
 
         .log-tab {
@@ -425,11 +420,6 @@
             background: #1976d2;
         }
 
-        .sidebar-log.pinned .log-tab,
-        .sidebar-settings.pinned .settings-tab,
-        .sidebar-send-settings.pinned .send-settings-tab {
-            display: none;
-        }
 
 
         .log-header {
@@ -476,7 +466,7 @@
             color: #4caf50;
         }
 
-        .pin-btn {
+        .share-btn {
             background: none;
             border: none;
             color: #666;
@@ -487,11 +477,8 @@
             line-height: 1;
         }
 
-        .pin-btn:hover {
+        .share-btn:hover {
             background: #e0e0e0;
-        }
-
-        .pin-btn.pinned {
             color: #2196f3;
         }
 
@@ -638,12 +625,12 @@
 
         <!-- 侧边日志面板 -->
         <div class="sidebar-log" id="sidebarLog">
-            <div class="sidebar-tab log-tab" onclick="toggleLogPin()">日志</div>
+            <div class="sidebar-tab log-tab" id="logTab">日志</div>
             <div class="log-header">
                 <span>连接日志</span>
                 <div class="log-controls">
-                    <button class="pin-btn" id="logPinBtn" onclick="toggleLogPin()" title="固定侧边栏">📌</button>
                     <button class="clear-btn" id="clearLogBtn">清除</button>
+                    <button class="share-btn" id="logShareBtn" title="在新窗口打开">🔗</button>
                 </div>
             </div>
             <div class="log-content" id="logContent">
@@ -652,11 +639,11 @@
 
         <!-- 侧边串口配置面板 -->
         <div class="sidebar-settings" id="sidebarSettings">
-            <div class="sidebar-tab settings-tab" onclick="toggleSettingsPin()">串口配置</div>
+            <div class="sidebar-tab settings-tab" id="settingsTab">串口配置</div>
             <div class="settings-header">
                 <span>串口配置</span>
                 <div class="log-controls">
-                    <button class="pin-btn" id="settingsPinBtn" onclick="toggleSettingsPin()" title="固定侧边栏">📌</button>
+                    <button class="share-btn" id="settingsShareBtn" title="在新窗口打开">🔗</button>
                 </div>
             </div>
             <div class="settings-content" id="settingsContent">
@@ -718,11 +705,11 @@
 
         <!-- 侧边发送设置面板 -->
         <div class="sidebar-send-settings" id="sidebarSendSettings">
-            <div class="sidebar-tab send-settings-tab" onclick="toggleSendSettingsPin()">设置</div>
+            <div class="sidebar-tab send-settings-tab" id="sendSettingsTab">设置</div>
             <div class="settings-header">
                 <span>发送设置</span>
                 <div class="log-controls">
-                    <button class="pin-btn" id="sendSettingsPinBtn" onclick="toggleSendSettingsPin()" title="固定侧边栏">📌</button>
+                    <button class="share-btn" id="sendSettingsShareBtn" title="在新窗口打开">🔗</button>
                 </div>
             </div>
             <div class="settings-content" id="sendSettingsContent">
@@ -857,60 +844,8 @@
         }
 
         // 固定日志面板
-        let isLogPinned = false;
-        let isSettingsPinned = false;
-        let isSendSettingsPinned = false;
         
-        function toggleLogPin() {
-            const sidebar = document.getElementById('sidebarLog');
-            const pinBtn = document.getElementById('logPinBtn');
-            
-            isLogPinned = !isLogPinned;
-            
-            if (isLogPinned) {
-                sidebar.classList.add('pinned');
-                pinBtn.classList.add('pinned');
-                pinBtn.title = '取消固定';
-            } else {
-                sidebar.classList.remove('pinned');
-                pinBtn.classList.remove('pinned');
-                pinBtn.title = '固定侧边栏';
-            }
-        }
 
-        function toggleSettingsPin() {
-            const sidebar = document.getElementById('sidebarSettings');
-            const pinBtn = document.getElementById('settingsPinBtn');
-            
-            isSettingsPinned = !isSettingsPinned;
-            
-            if (isSettingsPinned) {
-                sidebar.classList.add('pinned');
-                pinBtn.classList.add('pinned');
-                pinBtn.title = '取消固定';
-            } else {
-                sidebar.classList.remove('pinned');
-                pinBtn.classList.remove('pinned');
-                pinBtn.title = '固定侧边栏';
-            }
-        }
-
-        function toggleSendSettingsPin() {
-            const sidebar = document.getElementById('sidebarSendSettings');
-            const pinBtn = document.getElementById('sendSettingsPinBtn');
-            
-            isSendSettingsPinned = !isSendSettingsPinned;
-            
-            if (isSendSettingsPinned) {
-                sidebar.classList.add('pinned');
-                pinBtn.classList.add('pinned');
-                pinBtn.title = '取消固定';
-            } else {
-                sidebar.classList.remove('pinned');
-                pinBtn.classList.remove('pinned');
-                pinBtn.title = '固定侧边栏';
-            }
-        }
 
         let isScanning = false;
         
@@ -1009,9 +944,243 @@
             document.getElementById('serialConfigStatus').textContent = configText;
         }
         
+        // 磁铁面板展开状态
+        let logExpanded = false;
+        let settingsExpanded = false;
+        let sendSettingsExpanded = false;
+        
+        // 磁铁拖拽功能
+        let isDragging = false;
+        let dragOffset = { x: 0, y: 0 };
+        let currentDragTab = null;
+        let clickStartTime = 0;
+        let clickStartPos = { x: 0, y: 0 };
+        let dragTimeout = null;
+        
+        // 初始化磁铁点击和拖拽功能
+        function initSidebarTabs() {
+            const tabs = [
+                { id: 'logTab', panelId: 'sidebarLog', expandedVar: 'logExpanded' },
+                { id: 'settingsTab', panelId: 'sidebarSettings', expandedVar: 'settingsExpanded' },
+                { id: 'sendSettingsTab', panelId: 'sidebarSendSettings', expandedVar: 'sendSettingsExpanded' }
+            ];
+            
+            tabs.forEach(tab => {
+                const tabElement = document.getElementById(tab.id);
+                const panelElement = document.getElementById(tab.panelId);
+                
+                if (tabElement && panelElement) {
+                    // 鼠标按下事件
+                    tabElement.addEventListener('mousedown', function(e) {
+                        // 检查磁贴是否可见（固定面板的磁贴不可见）
+                        if (tabElement.offsetParent === null || getComputedStyle(tabElement).display === 'none') {
+                            return; // 磁贴不可见时不处理拖拽
+                        }
+                        
+                        clickStartTime = Date.now();
+                        clickStartPos = { x: e.clientX, y: e.clientY };
+                        
+                        // 设置延迟拖拽定时器
+                        dragTimeout = setTimeout(() => {
+                            if (e.buttons === 1) { // 只有鼠标左键按下时才拖拽
+                                startDragging(e, tabElement);
+                            }
+                        }, 150); // 增加延迟时间
+                        
+                        e.preventDefault();
+                    });
+                    
+                    // 鼠标抬起事件
+                    tabElement.addEventListener('mouseup', function(e) {
+                        // 检查磁贴是否可见
+                        if (tabElement.offsetParent === null || getComputedStyle(tabElement).display === 'none') {
+                            return; // 磁贴不可见时不处理
+                        }
+                        
+                        const clickDuration = Date.now() - clickStartTime;
+                        const mouseMoved = Math.abs(e.clientX - clickStartPos.x) > 5 || 
+                                         Math.abs(e.clientY - clickStartPos.y) > 5;
+                        
+                        // 清除拖拽定时器
+                        if (dragTimeout) {
+                            clearTimeout(dragTimeout);
+                            dragTimeout = null;
+                        }
+                        
+                        // 如果是短时间点击且没有移动太远，触发展开/收起
+                        if (!isDragging && clickDuration < 200 && !mouseMoved) {
+                            toggleSidebarPanel(tab.panelId, tab.expandedVar);
+                        }
+                        
+                        // 停止拖拽
+                        if (isDragging) {
+                            stopDragging();
+                        }
+                        
+                        e.preventDefault();
+                        e.stopPropagation();
+                    });
+                    
+                    // 鼠标移动事件（在按下时检测）
+                    tabElement.addEventListener('mousemove', function(e) {
+                        // 检查磁贴是否可见
+                        if (tabElement.offsetParent === null || getComputedStyle(tabElement).display === 'none') {
+                            return;
+                        }
+                        
+                        if (clickStartTime > 0) {
+                            const mouseMoved = Math.abs(e.clientX - clickStartPos.x) > 10 || 
+                                             Math.abs(e.clientY - clickStartPos.y) > 10;
+                            
+                            // 如果移动距离足够大，立即启动拖拽
+                            if (mouseMoved && !isDragging && dragTimeout) {
+                                clearTimeout(dragTimeout);
+                                dragTimeout = null;
+                                startDragging(e, tabElement);
+                            }
+                        }
+                    });
+                }
+            });
+            
+            // 全局鼠标事件
+            document.addEventListener('mousemove', handleDragMove);
+            document.addEventListener('mouseup', function(e) {
+                // 全局鼠标抬起时确保停止拖拽
+                if (isDragging) {
+                    stopDragging();
+                }
+                // 重置点击状态
+                clickStartTime = 0;
+                if (dragTimeout) {
+                    clearTimeout(dragTimeout);
+                    dragTimeout = null;
+                }
+            });
+            
+            // 点击外部区域自动收回面板
+            document.addEventListener('click', function(e) {
+                // 如果正在拖拽，不处理点击
+                if (isDragging) return;
+                
+                // 检查点击是否在任何磁铁标签或面板内部
+                const clickedInsideSidebar = e.target.closest('.sidebar-log, .sidebar-settings, .sidebar-send-settings, .sidebar-tab');
+                
+                if (!clickedInsideSidebar) {
+                    // 点击在所有侧边栏外部，收起所有展开的面板
+                    let hasExpandedPanel = false;
+                    ['sidebarLog', 'sidebarSettings', 'sidebarSendSettings'].forEach(id => {
+                        const panel = document.getElementById(id);
+                        if (panel && panel.classList.contains('expanded')) {
+                            panel.classList.remove('expanded');
+                            hasExpandedPanel = true;
+                        }
+                    });
+                    
+                    if (hasExpandedPanel) {
+                        addLogEntry('自动收起面板', 'info');
+                    }
+                }
+            });
+        }
+        
+        // 切换侧边栏面板展开状态
+        function toggleSidebarPanel(panelId, expandedVar) {
+            const panel = document.getElementById(panelId);
+            if (!panel) return;
+            
+            const isExpanded = panel.classList.contains('expanded');
+            
+            if (isExpanded) {
+                panel.classList.remove('expanded');
+                addLogEntry('收起面板', 'info');
+            } else {
+                // 先收起其他面板
+                ['sidebarLog', 'sidebarSettings', 'sidebarSendSettings'].forEach(id => {
+                    if (id !== panelId) {
+                        document.getElementById(id)?.classList.remove('expanded');
+                    }
+                });
+                panel.classList.add('expanded');
+                addLogEntry('展开面板', 'info');
+            }
+        }
+        
+        // 开始拖拽
+        function startDragging(e, tabElement) {
+            // 再次检查磁贴是否可见
+            if (tabElement.offsetParent === null || getComputedStyle(tabElement).display === 'none') {
+                return; // 磁贴不可见时不启动拖拽
+            }
+            
+            isDragging = true;
+            currentDragTab = tabElement;
+            tabElement.classList.add('dragging');
+            
+            const rect = tabElement.getBoundingClientRect();
+            dragOffset.y = e.clientY - rect.top;
+            
+            // 重置点击状态
+            clickStartTime = 0;
+            
+            addLogEntry('开始拖拽磁贴', 'info');
+        }
+        
+        // 处理拖拽移动
+        function handleDragMove(e) {
+            if (!isDragging || !currentDragTab) return;
+            
+            // 检查当前拖拽的磁贴是否仍然可见
+            if (currentDragTab.offsetParent === null || getComputedStyle(currentDragTab).display === 'none') {
+                stopDragging(); // 如果磁贴不可见了，立即停止拖拽
+                return;
+            }
+            
+            const mainContent = document.querySelector('.main-content');
+            const mainRect = mainContent.getBoundingClientRect();
+            
+            // 计算新位置（限制在右侧区域内）
+            let newTop = e.clientY - mainRect.top - dragOffset.y;
+            
+            // 限制拖拽范围
+            const tabHeight = currentDragTab.offsetHeight;
+            const minTop = 10;
+            const maxTop = mainContent.offsetHeight - tabHeight - 10;
+            
+            newTop = Math.max(minTop, Math.min(maxTop, newTop));
+            
+            // 设置新位置
+            currentDragTab.style.top = newTop + 'px';
+            
+            e.preventDefault();
+        }
+        
+        // 停止拖拽
+        function stopDragging() {
+            if (isDragging && currentDragTab) {
+                currentDragTab.classList.remove('dragging');
+                addLogEntry('磁贴位置已调整', 'info');
+            }
+            
+            // 重置所有拖拽状态
+            isDragging = false;
+            currentDragTab = null;
+            clickStartTime = 0;
+            
+            // 清除可能存在的定时器
+            if (dragTimeout) {
+                clearTimeout(dragTimeout);
+                dragTimeout = null;
+            }
+        }
+        
         // 页面加载完成后自动扫描一次
         window.addEventListener('DOMContentLoaded', () => {
             scanSerialPorts(true); // true表示自动选择第一个设备
+            
+            // 初始化磁铁功能
+            initSidebarTabs();
+            
             
             // 添加配置变更监听器
             ['baudrateSelect', 'databitsSelect', 'stopbitsSelect', 'paritySelect'].forEach(id => {
@@ -1020,6 +1189,16 @@
                     element.addEventListener('change', function() {
                         updateSerialConfigStatus();
                         addLogEntry(`配置更新: ${this.previousElementSibling.textContent} = ${this.options[this.selectedIndex].text}`, 'info');
+                        
+                        // 同步设置到面板窗口
+                        const settingsData = {
+                            type: 'settings-update',
+                            baudrate: document.getElementById('baudrateSelect').value,
+                            databits: document.getElementById('databitsSelect').value,
+                            stopbits: document.getElementById('stopbitsSelect').value,
+                            parity: document.getElementById('paritySelect').value
+                        };
+                        ipcRenderer.invoke('sync-data-to-panels', settingsData);
                     });
                 }
             });
@@ -1030,6 +1209,7 @@
                 if (element) {
                     element.addEventListener('change', function() {
                         addLogEntry(`发送设置更新: ${this.previousElementSibling.textContent} = ${this.options[this.selectedIndex].text}`, 'info');
+                        syncSendSettingsToPanels();
                     });
                 }
             });
@@ -1039,8 +1219,203 @@
             if (autoClearCheckbox) {
                 autoClearCheckbox.addEventListener('change', function() {
                     addLogEntry(`发送后清空设置: ${this.checked ? '开启' : '关闭'}`, 'info');
+                    syncSendSettingsToPanels();
                 });
             }
+            
+            // 同步发送设置到面板窗口
+            function syncSendSettingsToPanels() {
+                const sendSettingsData = {
+                    type: 'send-settings-update',
+                    lineEnding: document.getElementById('lineEndingSelect').value,
+                    charDelay: document.getElementById('charDelaySelect').value,
+                    format: document.getElementById('formatSelect').value,
+                    autoClear: document.getElementById('autoClearInput').checked
+                };
+                ipcRenderer.invoke('sync-data-to-panels', sendSettingsData);
+            }
+            
+            // 跟踪已打开的窗口
+            let openWindows = {
+                log: null,
+                settings: null, 
+                sendSettings: null
+            };
+            
+            // 添加分享按钮事件监听器
+            const logShareBtn = document.getElementById('logShareBtn');
+            if (logShareBtn) {
+                logShareBtn.addEventListener('click', async () => {
+                    if (openWindows.log) {
+                        addLogEntry('连接日志窗口已存在', 'info');
+                        return;
+                    }
+                    try {
+                        const result = await window.require('electron').ipcRenderer.invoke('open-panel-window', 'log');
+                        if (result.success && !result.alreadyExists) {
+                            // 隐藏对应的磁贴和面板
+                            const logTab = document.getElementById('logTab');
+                            const logPanel = document.getElementById('sidebarLog');
+                            if (logTab) {
+                                logTab.style.display = 'none';
+                            }
+                            if (logPanel) {
+                                logPanel.classList.remove('expanded');
+                            }
+                            openWindows.log = true;
+                            addLogEntry('已在新窗口打开连接日志', 'info');
+                            
+                            // 同步当前日志到新窗口
+                            setTimeout(syncLogToPanels, 100);
+                        } else {
+                            addLogEntry('打开日志窗口失败: ' + result.error, 'error');
+                        }
+                    } catch (error) {
+                        addLogEntry('打开日志窗口出错: ' + error.message, 'error');
+                    }
+                });
+            }
+            
+            const settingsShareBtn = document.getElementById('settingsShareBtn');
+            if (settingsShareBtn) {
+                settingsShareBtn.addEventListener('click', async () => {
+                    if (openWindows.settings) {
+                        addLogEntry('串口配置窗口已存在', 'info');
+                        return;
+                    }
+                    try {
+                        const result = await window.require('electron').ipcRenderer.invoke('open-panel-window', 'settings');
+                        if (result.success && !result.alreadyExists) {
+                            // 隐藏对应的磁贴和面板
+                            const settingsTab = document.getElementById('settingsTab');
+                            const settingsPanel = document.getElementById('sidebarSettings');
+                            if (settingsTab) {
+                                settingsTab.style.display = 'none';
+                            }
+                            if (settingsPanel) {
+                                settingsPanel.classList.remove('expanded');
+                            }
+                            openWindows.settings = true;
+                            addLogEntry('已在新窗口打开串口配置', 'info');
+                            
+                            // 同步当前设置到新窗口
+                            setTimeout(() => {
+                                const settingsData = {
+                                    type: 'settings-update',
+                                    baudrate: document.getElementById('baudrateSelect').value,
+                                    databits: document.getElementById('databitsSelect').value,
+                                    stopbits: document.getElementById('stopbitsSelect').value,
+                                    parity: document.getElementById('paritySelect').value
+                                };
+                                ipcRenderer.invoke('sync-data-to-panels', settingsData);
+                            }, 100);
+                        } else {
+                            addLogEntry('打开配置窗口失败: ' + result.error, 'error');
+                        }
+                    } catch (error) {
+                        addLogEntry('打开配置窗口出错: ' + error.message, 'error');
+                    }
+                });
+            }
+            
+            const sendSettingsShareBtn = document.getElementById('sendSettingsShareBtn');
+            if (sendSettingsShareBtn) {
+                sendSettingsShareBtn.addEventListener('click', async () => {
+                    if (openWindows.sendSettings) {
+                        addLogEntry('发送设置窗口已存在', 'info');
+                        return;
+                    }
+                    try {
+                        const result = await window.require('electron').ipcRenderer.invoke('open-panel-window', 'sendSettings');
+                        if (result.success && !result.alreadyExists) {
+                            // 隐藏对应的磁贴和面板
+                            const sendSettingsTab = document.getElementById('sendSettingsTab');
+                            const sendSettingsPanel = document.getElementById('sidebarSendSettings');
+                            if (sendSettingsTab) {
+                                sendSettingsTab.style.display = 'none';
+                            }
+                            if (sendSettingsPanel) {
+                                sendSettingsPanel.classList.remove('expanded');
+                            }
+                            openWindows.sendSettings = true;
+                            addLogEntry('已在新窗口打开发送设置', 'info');
+                            
+                            // 同步当前发送设置到新窗口
+                            setTimeout(() => {
+                                syncSendSettingsToPanels();
+                            }, 100);
+                        } else {
+                            addLogEntry('打开发送设置窗口失败: ' + result.error, 'error');
+                        }
+                    } catch (error) {
+                        addLogEntry('打开发送设置窗口出错: ' + error.message, 'error');
+                    }
+                });
+            }
+            
+            // 监听面板窗口关闭通知
+            const { ipcRenderer } = window.require('electron');
+            ipcRenderer.on('panel-window-closed', (event, panelType) => {
+                // 显示对应的磁贴
+                const tabId = panelType + 'Tab';
+                const tab = document.getElementById(tabId);
+                if (tab) {
+                    tab.style.display = 'block';
+                }
+                openWindows[panelType] = null;
+                addLogEntry(`${getPanelDisplayName(panelType)}窗口已关闭`, 'info');
+            });
+            
+            // 监听来自面板窗口的数据更新
+            ipcRenderer.on('panel-data-update', (event, data) => {
+                if (data.type === 'settings-update') {
+                    // 更新主窗口的设置
+                    if (data.baudrate) document.getElementById('baudrateSelect').value = data.baudrate;
+                    if (data.databits) document.getElementById('databitsSelect').value = data.databits;
+                    if (data.stopbits) document.getElementById('stopbitsSelect').value = data.stopbits;
+                    if (data.parity) document.getElementById('paritySelect').value = data.parity;
+                    // 更新状态栏显示
+                    updateSerialConfigStatus();
+                    addLogEntry('串口配置已同步', 'info');
+                } else if (data.type === 'send-settings-update') {
+                    // 更新主窗口的发送设置
+                    if (data.lineEnding) document.getElementById('lineEndingSelect').value = data.lineEnding;
+                    if (data.charDelay) document.getElementById('charDelaySelect').value = data.charDelay;
+                    if (data.format) document.getElementById('formatSelect').value = data.format;
+                    if (data.autoClear !== undefined) document.getElementById('autoClearInput').checked = data.autoClear;
+                    addLogEntry('发送设置已同步', 'info');
+                }
+            });
+            
+            // 获取面板显示名称
+            function getPanelDisplayName(panelType) {
+                switch (panelType) {
+                    case 'log': return '连接日志';
+                    case 'settings': return '串口配置';
+                    case 'sendSettings': return '发送设置';
+                    default: return '面板';
+                }
+            }
+            
+            // 同步当前日志到面板窗口
+            function syncLogToPanels() {
+                const logContent = document.getElementById('logContent');
+                if (logContent) {
+                    const logData = {
+                        type: 'log-update',
+                        logs: logContent.innerHTML
+                    };
+                    ipcRenderer.invoke('sync-data-to-panels', logData);
+                }
+            }
+            
+            // 重写addLogEntry函数以支持同步
+            const originalAddLogEntry = window.addLogEntry;
+            window.addLogEntry = function(message, type) {
+                originalAddLogEntry(message, type);
+                // 同步日志到面板窗口
+                setTimeout(syncLogToPanels, 10);
+            };
         });
     </script>
 </body>
