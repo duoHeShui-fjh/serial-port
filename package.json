@@ -1,7 +1,7 @@
 {
   "name": "dhs-port",
   "version": "1.0.0",
-  "main": "main.js",   
+  "main": "main.js",
   "directories": {
     "example": "example"
   },
@@ -10,5 +10,8 @@
   },
   "author": "dhs",
   "license": "ISC",
-  "description": "serial port"
+  "description": "serial port",
+  "dependencies": {
+    "serialport": "^13.0.0"
+  }
 }

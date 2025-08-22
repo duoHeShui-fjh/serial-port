@@ -120,6 +120,26 @@
             background: #1976d2;
         }
 
+        .scan-btn {
+            background: #ff9800;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+
+        .scan-btn:hover {
+            background: #f57c00;
+        }
+
+        .scan-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
         /* 主内容区 */
         .main-content {
             flex: 1;
@@ -392,12 +412,9 @@
         <div class="device-section">
             <label for="deviceSelect">设备:</label>
             <select id="deviceSelect" class="device-select">
-                <option value="">/dev/ttyUSB0</option>
-                <option value="">/dev/ttyUSB1</option>
-                <option value="">/dev/ttyACM0</option>
-                <option value="">COM1</option>
-                <option value="">COM2</option>
+                <option value="">请选择串口设备...</option>
             </select>
+            <button id="scanBtn" class="scan-btn" title="扫描串口设备">🔍</button>
         </div>
         <button id="connectBtn" class="connect-btn">连接</button>
         
@@ -480,7 +497,9 @@
     </div>
 
     <script>
+        const { ipcRenderer } = require('electron');
         let isConnected = false;
+        let availablePorts = [];
         
         // 连接/断开按钮
         document.getElementById('connectBtn').addEventListener('click', function() {
@@ -570,16 +589,69 @@
             }
         }
 
+        // 扫描串口设备
+        async function scanSerialPorts() {
+            const scanBtn = document.getElementById('scanBtn');
+            const deviceSelect = document.getElementById('deviceSelect');
+            
+            try {
+                scanBtn.disabled = true;
+                scanBtn.textContent = '⏳';
+                addLogEntry('正在扫描串口设备...', 'info');
+                
+                const ports = await ipcRenderer.invoke('scan-serial-ports');
+                availablePorts = ports;
+                
+                // 清空现有选项
+                deviceSelect.innerHTML = '<option value="">请选择串口设备...</option>';
+                
+                if (ports.length === 0) {
+                    addLogEntry('未找到可用的串口设备', 'error');
+                    deviceSelect.innerHTML += '<option value="" disabled>未找到设备</option>';
+                } else {
+                    addLogEntry(`找到 ${ports.length} 个有效串口设备`, 'success');
+                    ports.forEach(port => {
+                        const option = document.createElement('option');
+                        option.value = port.path;
+                        option.textContent = `${port.path}${port.manufacturer ? ` (${port.manufacturer})` : ''}`;
+                        deviceSelect.appendChild(option);
+                        // 在日志中显示每个设备
+                        addLogEntry(`  - ${port.path} ${port.manufacturer ? `[${port.manufacturer}]` : ''}`, 'info');
+                    });
+                }
+            } catch (error) {
+                addLogEntry('扫描串口设备失败: ' + error.message, 'error');
+            } finally {
+                scanBtn.disabled = false;
+                scanBtn.textContent = '🔍';
+            }
+        }
+
+        // 扫描按钮事件
+        document.getElementById('scanBtn').addEventListener('click', scanSerialPorts);
+
+        // 设备选择变化事件
+        document.getElementById('deviceSelect').addEventListener('change', function() {
+            const selectedPort = this.value;
+            if (selectedPort) {
+                addLogEntry('选择设备: ' + selectedPort, 'info');
+                // 更新状态栏显示
+                const deviceInfo = availablePorts.find(port => port.path === selectedPort);
+                if (deviceInfo && deviceInfo.manufacturer) {
+                    addLogEntry(`设备信息: ${deviceInfo.manufacturer}`, 'info');
+                }
+            }
+        });
+
         // 初始化
         document.getElementById('sendBtn').disabled = true;
         
-        // 模拟接收数据更新
-        setInterval(() => {
-            if (isConnected && Math.random() < 0.1) {
-                const dataContent = document.getElementById('dataContent');
-                // 这里可以添加实际的数据接收逻辑
-            }
-        }, 1000);
+        // 页面加载完成后自动扫描一次
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                scanSerialPorts();
+            }, 500);
+        });
     </script>
 </body>
 </html>
