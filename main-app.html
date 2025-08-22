@@ -179,6 +179,9 @@
             font-weight: 500;
             color: #333;
             font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
         .data-content {
@@ -473,10 +476,26 @@
             border-radius: 3px;
             cursor: pointer;
             font-size: 11px;
+            margin-left: 5px;
         }
 
         .clear-btn:hover {
             background: #616161;
+        }
+
+        .clear-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* 输入框清空按钮样式调整 */
+        #clearInputBtn {
+            height: 28px;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 5px;
         }
 
         /* 设置面板内容 */
@@ -533,6 +552,13 @@
             flex: 1;
             min-width: 0;
         }
+
+        .settings-control[type="checkbox"] {
+            padding: 0;
+            width: 16px;
+            height: 16px;
+            flex: none;
+        }
     </style>
 </head>
 <body>
@@ -565,7 +591,10 @@
         <div class="content-left">
             <!-- 数据显示区 -->
             <div class="data-display">
-                <div class="data-header">接收数据</div>
+                <div class="data-header">
+                    <span>接收数据</span>
+                    <button class="clear-btn" id="clearDataBtn" title="清空接收数据">清空</button>
+                </div>
                 <textarea class="data-content" id="dataContent" placeholder="接收到的数据将在此显示..."></textarea>
             </div>
 
@@ -574,6 +603,7 @@
                 <div class="input-row">
                     <label>输入:</label>
                     <input type="text" class="input-field" id="inputField" placeholder="请输入要发送的数据...">
+                    <button class="clear-btn" id="clearInputBtn" title="清空输入框">清空</button>
                     <button class="send-btn" id="sendBtn">发送</button>
                 </div>
             </div>
@@ -696,6 +726,10 @@
                             <option value="hex">十六进制</option>
                         </select>
                     </div>
+                    <div class="settings-row">
+                        <label class="settings-label">发送后清空:</label>
+                        <input type="checkbox" class="settings-control" id="autoClearInput" checked>
+                    </div>
                 </div>
             </div>
         </div>
@@ -739,10 +773,15 @@
         document.getElementById('sendBtn').addEventListener('click', function() {
             const input = document.getElementById('inputField');
             const data = input.value.trim();
+            const autoClear = document.getElementById('autoClearInput').checked;
             
             if (data && isConnected) {
                 addLogEntry('发送: ' + data, 'info');
-                input.value = '';
+                
+                // 根据设置决定是否清空输入框
+                if (autoClear) {
+                    input.value = '';
+                }
             }
         });
 
@@ -756,6 +795,18 @@
         // 清除日志
         document.getElementById('clearLogBtn').addEventListener('click', function() {
             document.getElementById('logContent').innerHTML = '';
+        });
+
+        // 清空输入框
+        document.getElementById('clearInputBtn').addEventListener('click', function() {
+            document.getElementById('inputField').value = '';
+            addLogEntry('清空输入框', 'info');
+        });
+
+        // 清空接收数据
+        document.getElementById('clearDataBtn').addEventListener('click', function() {
+            document.getElementById('dataContent').value = '';
+            addLogEntry('清空接收数据', 'info');
         });
 
         // 添加日志条目
@@ -946,6 +997,14 @@
                     });
                 }
             });
+            
+            // 添加复选框监听器
+            const autoClearCheckbox = document.getElementById('autoClearInput');
+            if (autoClearCheckbox) {
+                autoClearCheckbox.addEventListener('change', function() {
+                    addLogEntry(`发送后清空设置: ${this.checked ? '开启' : '关闭'}`, 'info');
+                });
+            }
         });
     </script>
 </body>
