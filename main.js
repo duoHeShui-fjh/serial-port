@@ -11,11 +11,12 @@ function createWindow() {
       contextIsolation: false
     },
     icon: null, // 可以后续添加图标
-    title: 'DHS串口调试助手'
+    title: '串口助手',
+    autoHideMenuBar: true // 隐藏默认菜单栏
   });
 
   // 加载HTML文件
-  mainWindow.loadFile('index.html');
+  mainWindow.loadFile('main-app.html');
 
   // 开发模式下打开开发者工具
   // mainWindow.webContents.openDevTools();

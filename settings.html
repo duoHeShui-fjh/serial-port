@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设置 - DHS串口调试助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+            background: #f5f5f5;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: #fff;
+            border-bottom: 1px solid #ddd;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+
+        .btn-primary {
+            background: #2196f3;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1976d2;
+        }
+
+        .btn-secondary {
+            background: #757575;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #616161;
+        }
+
+        .content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .settings-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .settings-section {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .settings-section:last-child {
+            border-bottom: none;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-icon {
+            width: 20px;
+            height: 20px;
+            background: #2196f3;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .form-row:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            font-weight: 500;
+            color: #333;
+            min-width: 80px;
+            font-size: 14px;
+        }
+
+        .form-control {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            min-width: 120px;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #2196f3;
+            box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.2);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+        }
+
+        .file-input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .file-input {
+            flex: 1;
+        }
+
+        .btn-file {
+            background: #757575;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .btn-file:hover {
+            background: #616161;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            margin-left: 95px;
+        }
+
+        .divider {
+            height: 1px;
+            background: #eee;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>串口设置</h1>
+        <div class="header-buttons">
+            <button class="btn btn-primary" id="saveBtn">保存</button>
+            <button class="btn btn-secondary" id="cancelBtn">取消</button>
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="settings-container">
+            <!-- 串口参数 -->
+            <div class="settings-section">
+                <div class="section-title">
+                    <div class="section-icon">⚙</div>
+                    串口参数
+                </div>
+                <div class="form-group">
+                    <div class="form-row">
+                        <label>波特率:</label>
+                        <select class="form-control" id="baudrate">
+                            <option value="9600">9600</option>
+                            <option value="19200">19200</option>
+                            <option value="38400">38400</option>
+                            <option value="57600">57600</option>
+                            <option value="115200">115200</option>
+                            <option value="230400">230400</option>
+                            <option value="460800">460800</option>
+                            <option value="921600" selected>921600</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label>数据位:</label>
+                        <select class="form-control" id="databits">
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8" selected>8</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label>停止位:</label>
+                        <select class="form-control" id="stopbits">
+                            <option value="1" selected>1</option>
+                            <option value="1.5">1.5</option>
+                            <option value="2">2</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label>校验位:</label>
+                        <select class="form-control" id="parity">
+                            <option value="none" selected>无</option>
+                            <option value="even">偶校验</option>
+                            <option value="odd">奇校验</option>
+                            <option value="mark">标记</option>
+                            <option value="space">空格</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 流控制 -->
+            <div class="settings-section">
+                <div class="section-title">
+                    <div class="section-icon">🔄</div>
+                    流控制
+                </div>
+                <div class="form-group">
+                    <div class="form-row">
+                        <label>流控制:</label>
+                        <select class="form-control" id="flowcontrol">
+                            <option value="none" selected>无</option>
+                            <option value="xon-xoff">软件流控 (XON/XOFF)</option>
+                            <option value="rts-cts">硬件流控 (RTS/CTS)</option>
+                            <option value="dtr-dsr">DTR/DSR</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 打开模式 -->
+            <div class="settings-section">
+                <div class="section-title">
+                    <div class="section-icon">📂</div>
+                    打开模式
+                </div>
+                <div class="form-group">
+                    <div class="form-row">
+                        <label>模式:</label>
+                        <select class="form-control" id="openmode">
+                            <option value="read-write" selected>读写</option>
+                            <option value="read-only">只读</option>
+                            <option value="write-only">只写</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 显示选项 -->
+            <div class="settings-section">
+                <div class="section-title">
+                    <div class="section-icon">👁</div>
+                    显示选项
+                </div>
+                <div class="form-group">
+                    <div class="form-row">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="displayCtrlChars">
+                            <label for="displayCtrlChars">显示控制字符</label>
+                        </div>
+                    </div>
+                    <div class="help-text">显示不可见的控制字符 (如 \n, \r, \t 等)</div>
+                    
+                    <div class="divider"></div>
+                    
+                    <div class="form-row">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="showTimestamp" checked>
+                            <label for="showTimestamp">显示时间戳</label>
+                        </div>
+                    </div>
+                    <div class="help-text">在接收到的数据前显示时间戳</div>
+                </div>
+            </div>
+
+            <!-- 日志设置 -->
+            <div class="settings-section">
+                <div class="section-title">
+                    <div class="section-icon">📝</div>
+                    日志设置
+                </div>
+                <div class="form-group">
+                    <div class="form-row">
+                        <label>日志文件:</label>
+                        <div class="file-input-group">
+                            <input type="text" class="form-control file-input" id="logfile" 
+                                   value="/home/f/cutecom.log" placeholder="选择日志文件路径">
+                            <button class="btn-file" id="browseBtn">浏览</button>
+                        </div>
+                    </div>
+                    <div class="help-text">指定保存通信日志的文件路径</div>
+                    
+                    <div class="divider"></div>
+                    
+                    <div class="form-row">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="appendMode">
+                            <label for="appendMode">追加模式</label>
+                        </div>
+                    </div>
+                    <div class="help-text">新日志追加到现有文件末尾，而不是覆盖</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 保存设置
+        document.getElementById('saveBtn').addEventListener('click', function() {
+            const settings = {
+                baudrate: document.getElementById('baudrate').value,
+                databits: document.getElementById('databits').value,
+                stopbits: document.getElementById('stopbits').value,
+                parity: document.getElementById('parity').value,
+                flowcontrol: document.getElementById('flowcontrol').value,
+                openmode: document.getElementById('openmode').value,
+                displayCtrlChars: document.getElementById('displayCtrlChars').checked,
+                showTimestamp: document.getElementById('showTimestamp').checked,
+                logfile: document.getElementById('logfile').value,
+                appendMode: document.getElementById('appendMode').checked
+            };
+            
+            // 这里将来会保存设置到文件或本地存储
+            console.log('保存设置:', settings);
+            alert('设置已保存');
+            
+            // 关闭设置窗口（在实际Electron环境中）
+            // window.close();
+        });
+
+        // 取消设置
+        document.getElementById('cancelBtn').addEventListener('click', function() {
+            // 关闭设置窗口
+            // window.close();
+            alert('已取消设置修改');
+        });
+
+        // 浏览文件
+        document.getElementById('browseBtn').addEventListener('click', function() {
+            // 这里将来会打开文件选择对话框
+            alert('文件选择对话框开发中...');
+        });
+
+        // 加载保存的设置
+        function loadSettings() {
+            // 这里将来会从文件或本地存储加载设置
+            console.log('加载已保存的设置...');
+        }
+
+        // 初始化
+        loadSettings();
+    </script>
+</body>
+</html>
