@@ -680,6 +680,13 @@
                 <div class="settings-section">
                     <h3>发送设置</h3>
                     <div class="settings-row">
+                        <label class="settings-label">发送方式:</label>
+                        <select class="settings-control" id="sendModeSelect">
+                            <option value="enter" selected>回车发送</option>
+                            <option value="ctrl-enter">Ctrl+回车发送</option>
+                        </select>
+                    </div>
+                    <div class="settings-row">
                         <label class="settings-label">换行:</label>
                         <select class="settings-control" id="lineEndingSelect">
                             <option value="LF">LF</option>
@@ -706,7 +713,7 @@
                     </div>
                     <div class="settings-row">
                         <label class="settings-label">发送后清空:</label>
-                        <input type="checkbox" class="settings-control" id="autoClearInput" checked>
+                        <input type="checkbox" class="settings-control" id="autoClearInput">
                     </div>
                 </div>
             </div>
@@ -768,10 +775,46 @@
             }
         });
 
-        // 输入框回车发送
-        document.getElementById('inputField').addEventListener('keypress', function(e) {
-            if (e.key === 'Enter' && isConnected) {
-                document.getElementById('sendBtn').click();
+        // 输入框键盘事件处理
+        document.getElementById('inputField').addEventListener('keydown', function(e) {
+            const sendMode = document.getElementById('sendModeSelect').value;
+            
+            if (e.key === 'Enter') {
+                if (sendMode === 'enter') {
+                    // 回车发送模式
+                    if (e.ctrlKey) {
+                        // Ctrl+回车：手动插入换行符
+                        e.preventDefault();
+                        const textarea = e.target;
+                        const start = textarea.selectionStart;
+                        const end = textarea.selectionEnd;
+                        const value = textarea.value;
+                        
+                        // 在光标位置插入换行符
+                        textarea.value = value.substring(0, start) + '\n' + value.substring(end);
+                        
+                        // 设置光标位置到换行符之后
+                        textarea.selectionStart = textarea.selectionEnd = start + 1;
+                    } else {
+                        // 单独回车：发送
+                        e.preventDefault();
+                        if (isConnected) {
+                            document.getElementById('sendBtn').click();
+                        }
+                    }
+                } else if (sendMode === 'ctrl-enter') {
+                    // Ctrl+回车发送模式
+                    if (e.ctrlKey) {
+                        // Ctrl+回车：发送
+                        e.preventDefault();
+                        if (isConnected) {
+                            document.getElementById('sendBtn').click();
+                        }
+                    } else {
+                        // 单独回车：换行（默认行为）
+                        return;
+                    }
+                }
             }
         });
 
@@ -1258,7 +1301,7 @@
             });
             
             // 添加发送设置变更监听器
-            ['lineEndingSelect', 'charDelaySelect', 'formatSelect'].forEach(id => {
+            ['sendModeSelect', 'lineEndingSelect', 'charDelaySelect', 'formatSelect'].forEach(id => {
                 const element = document.getElementById(id);
                 if (element) {
                     element.addEventListener('change', function() {
@@ -1281,6 +1324,7 @@
             function syncSendSettingsToPanels() {
                 const sendSettingsData = {
                     type: 'send-settings-update',
+                    sendMode: document.getElementById('sendModeSelect').value,
                     lineEnding: document.getElementById('lineEndingSelect').value,
                     charDelay: document.getElementById('charDelaySelect').value,
                     format: document.getElementById('formatSelect').value,
@@ -1433,6 +1477,7 @@
                     addLogEntry('配置已同步', 'info');
                 } else if (data.type === 'send-settings-update') {
                     // 更新主窗口的发送设置
+                    if (data.sendMode) document.getElementById('sendModeSelect').value = data.sendMode;
                     if (data.lineEnding) document.getElementById('lineEndingSelect').value = data.lineEnding;
                     if (data.charDelay) document.getElementById('charDelaySelect').value = data.charDelay;
                     if (data.format) document.getElementById('formatSelect').value = data.format;
