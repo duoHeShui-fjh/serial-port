@@ -137,22 +137,52 @@ ipcMain.handle('scan-serial-ports', async () => {
 // 串口连接API
 ipcMain.handle('connect-serial-port', async (event, portPath, settings) => {
   try {
+    console.log('连接串口参数:', portPath, settings);
+    
     // 如果已有连接，先断开
     if (currentPort && currentPort.isOpen) {
       currentPort.close();
       currentPort = null;
     }
 
-    // 创建新的串口连接
-    currentPort = new SerialPort({
+    // 解析停止位设置
+    let stopBitsValue = 1;
+    if (settings.stopbits) {
+      const stopbitsStr = settings.stopbits.toString();
+      switch (stopbitsStr) {
+        case '1':
+          stopBitsValue = 1;
+          break;
+        case '1.5':
+          // 某些SerialPort版本不支持1.5，使用1代替
+          console.warn('SerialPort可能不支持1.5停止位，使用1停止位代替');
+          stopBitsValue = 1;
+          break;
+        case '2':
+          stopBitsValue = 2;
+          break;
+        default:
+          console.error('无效的停止位设置:', settings.stopbits);
+          stopBitsValue = 1;
+          break;
+      }
+    }
+    console.log('停止位值:', settings.stopbits, '->', stopBitsValue, typeof stopBitsValue);
+
+    // 准备SerialPort配置
+    const serialPortConfig = {
       path: portPath,
       baudRate: parseInt(settings.baudrate) || 921600,
       dataBits: parseInt(settings.databits) || 8,
-      stopBits: parseFloat(settings.stopbits) || 1,
+      stopBits: stopBitsValue,
       parity: settings.parity || 'none',
-      // 流控制暂时不实现，serialport库的流控制配置复杂
       autoOpen: false
-    });
+    };
+    
+    console.log('SerialPort配置:', serialPortConfig);
+    
+    // 创建新的串口连接
+    currentPort = new SerialPort(serialPortConfig);
 
     // 打开串口
     await new Promise((resolve, reject) => {
@@ -629,7 +659,6 @@ function generatePanelHTML(panelType) {
               <label class="form-label">停止位:</label>
               <select class="form-control">
                 <option value="1" selected>1</option>
-                <option value="1.5">1.5</option>
                 <option value="2">2</option>
               </select>
             </div>
