@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain } = require('electron');
 const { SerialPort } = require('serialport');
 
 let mainWindow;
+let currentPort = null; // 当前打开的串口连接
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -103,6 +104,167 @@ ipcMain.handle('scan-serial-ports', async () => {
     console.error('串口扫描错误:', error);
     return [];
   }
+});
+
+// 串口连接API
+ipcMain.handle('connect-serial-port', async (event, portPath, settings) => {
+  try {
+    // 如果已有连接，先断开
+    if (currentPort && currentPort.isOpen) {
+      currentPort.close();
+      currentPort = null;
+    }
+
+    // 创建新的串口连接
+    currentPort = new SerialPort({
+      path: portPath,
+      baudRate: parseInt(settings.baudrate) || 921600,
+      dataBits: parseInt(settings.databits) || 8,
+      stopBits: parseFloat(settings.stopbits) || 1,
+      parity: settings.parity || 'none',
+      // 流控制暂时不实现，serialport库的流控制配置复杂
+      autoOpen: false
+    });
+
+    // 打开串口
+    await new Promise((resolve, reject) => {
+      currentPort.open((error) => {
+        if (error) {
+          reject(error);
+        } else {
+          resolve();
+        }
+      });
+    });
+
+    // 设置数据接收监听
+    currentPort.on('data', (data) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        const dataStr = data.toString();
+        mainWindow.webContents.send('serial-data-received', dataStr);
+      }
+    });
+
+    // 设置错误监听
+    currentPort.on('error', (error) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('serial-connection-error', error.message);
+      }
+    });
+
+    // 设置关闭监听
+    currentPort.on('close', () => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('serial-connection-closed');
+      }
+      currentPort = null;
+    });
+
+    return { success: true, message: '串口连接成功' };
+  } catch (error) {
+    console.error('串口连接错误:', error);
+    currentPort = null;
+    return { success: false, error: error.message };
+  }
+});
+
+// 串口断开API
+ipcMain.handle('disconnect-serial-port', async () => {
+  try {
+    if (currentPort && currentPort.isOpen) {
+      await new Promise((resolve, reject) => {
+        currentPort.close((error) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve();
+          }
+        });
+      });
+    }
+    currentPort = null;
+    return { success: true, message: '串口已断开' };
+  } catch (error) {
+    console.error('串口断开错误:', error);
+    currentPort = null;
+    return { success: false, error: error.message };
+  }
+});
+
+// 串口发送数据API
+ipcMain.handle('send-serial-data', async (event, data, settings) => {
+  try {
+    if (!currentPort || !currentPort.isOpen) {
+      return { success: false, error: '串口未连接' };
+    }
+
+    let sendData = data;
+    
+    // 处理格式转换
+    if (settings.format === 'hex') {
+      // 十六进制格式：移除空格，按每两个字符转换
+      const hexData = data.replace(/\s+/g, '');
+      if (hexData.length % 2 !== 0) {
+        return { success: false, error: '十六进制数据长度必须为偶数' };
+      }
+      
+      const buffer = Buffer.alloc(hexData.length / 2);
+      for (let i = 0; i < hexData.length; i += 2) {
+        const hexByte = hexData.substr(i, 2);
+        const byte = parseInt(hexByte, 16);
+        if (isNaN(byte)) {
+          return { success: false, error: `无效的十六进制数据: ${hexByte}` };
+        }
+        buffer[i / 2] = byte;
+      }
+      sendData = buffer;
+    } else {
+      // 文本格式：处理换行符
+      switch (settings.lineEnding) {
+        case 'LF':
+          sendData = data + '\n';
+          break;
+        case 'CR':
+          sendData = data + '\r';
+          break;
+        case 'CRLF':
+          sendData = data + '\r\n';
+          break;
+        case 'NONE':
+        default:
+          sendData = data;
+          break;
+      }
+      sendData = Buffer.from(sendData, 'utf8');
+    }
+
+    // 发送数据
+    await new Promise((resolve, reject) => {
+      currentPort.write(sendData, (error) => {
+        if (error) {
+          reject(error);
+        } else {
+          resolve();
+        }
+      });
+    });
+
+    // 如果设置了字符延迟，这里可以添加延迟逻辑
+    // 目前简化处理，不实现字符间延迟
+
+    return { success: true, message: '数据发送成功', bytesSent: sendData.length };
+  } catch (error) {
+    console.error('串口发送错误:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// 获取串口连接状态API
+ipcMain.handle('get-serial-connection-status', async () => {
+  return {
+    connected: currentPort && currentPort.isOpen,
+    portPath: currentPort ? currentPort.path : null
+  };
 });
 
 // 存储打开的面板窗口

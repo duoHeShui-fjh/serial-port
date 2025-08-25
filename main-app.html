@@ -726,52 +726,131 @@
         let availablePorts = [];
         
         // 连接/断开按钮
-        document.getElementById('connectBtn').addEventListener('click', function() {
+        document.getElementById('connectBtn').addEventListener('click', async function() {
             const btn = this;
             const statusDot = document.getElementById('connectionStatus');
             const statusText = document.getElementById('connectionText');
             const sendBtn = document.getElementById('sendBtn');
+            const deviceSelect = document.getElementById('deviceSelect');
             
             if (!isConnected) {
                 // 连接
-                btn.textContent = '断开';
-                btn.classList.add('disconnect');
-                statusDot.classList.add('connected');
-                statusText.textContent = '已连接';
-                sendBtn.disabled = false;
-                isConnected = true;
-                addLogEntry('串口连接成功', 'success');
+                const selectedPort = deviceSelect.value;
+                if (!selectedPort) {
+                    addLogEntry('连接失败: 请先选择一个串口设备', 'error');
+                    return;
+                }
+                
+                btn.disabled = true;
+                btn.textContent = '连接中...';
+                
+                try {
+                    // 获取当前设置
+                    const settings = {
+                        baudrate: document.getElementById('baudrateSelect').value,
+                        databits: document.getElementById('databitsSelect').value,
+                        stopbits: document.getElementById('stopbitsSelect').value,
+                        parity: document.getElementById('paritySelect').value
+                    };
+                    
+                    const result = await ipcRenderer.invoke('connect-serial-port', selectedPort, settings);
+                    
+                    if (result.success) {
+                        btn.textContent = '断开';
+                        btn.classList.add('disconnect');
+                        statusDot.classList.add('connected');
+                        statusText.textContent = '已连接';
+                        sendBtn.disabled = false;
+                        isConnected = true;
+                        addLogEntry(`串口连接成功: ${selectedPort}`, 'success');
+                    } else {
+                        addLogEntry(`连接失败: ${result.error}`, 'error');
+                    }
+                } catch (error) {
+                    addLogEntry(`连接失败: ${error.message}`, 'error');
+                } finally {
+                    btn.disabled = false;
+                    if (!isConnected) {
+                        btn.textContent = '连接';
+                    }
+                }
             } else {
                 // 断开
-                btn.textContent = '连接';
-                btn.classList.remove('disconnect');
-                statusDot.classList.remove('connected');
-                statusText.textContent = '未连接';
-                sendBtn.disabled = true;
-                isConnected = false;
-                addLogEntry('串口连接已断开', 'info');
+                btn.disabled = true;
+                btn.textContent = '断开中...';
+                
+                try {
+                    const result = await ipcRenderer.invoke('disconnect-serial-port');
+                    
+                    if (result.success) {
+                        btn.textContent = '连接';
+                        btn.classList.remove('disconnect');
+                        statusDot.classList.remove('connected');
+                        statusText.textContent = '未连接';
+                        sendBtn.disabled = true;
+                        isConnected = false;
+                        addLogEntry('串口连接已断开', 'info');
+                    } else {
+                        addLogEntry(`断开失败: ${result.error}`, 'error');
+                    }
+                } catch (error) {
+                    addLogEntry(`断开失败: ${error.message}`, 'error');
+                } finally {
+                    btn.disabled = false;
+                    if (isConnected) {
+                        btn.textContent = '断开';
+                    }
+                }
             }
         });
 
 
         // 发送按钮
-        document.getElementById('sendBtn').addEventListener('click', function() {
+        document.getElementById('sendBtn').addEventListener('click', async function() {
             const input = document.getElementById('inputField');
             const data = input.value.trim();
             const autoClear = document.getElementById('autoClearInput').checked;
+            const sendBtn = this;
             
-            if (data && isConnected) {
-                addLogEntry('发送: ' + data, 'info');
-                
-                // 根据设置决定是否清空输入框
-                if (autoClear) {
-                    input.value = '';
-                    input.focus(); // 清空后重新聚焦
-                }
-            } else if (!data) {
+            if (!data) {
                 addLogEntry('发送失败: 输入内容为空', 'error');
-            } else if (!isConnected) {
+                return;
+            }
+            
+            if (!isConnected) {
                 addLogEntry('发送失败: 串口未连接', 'error');
+                return;
+            }
+            
+            sendBtn.disabled = true;
+            const originalText = sendBtn.textContent;
+            sendBtn.textContent = '发送中...';
+            
+            try {
+                // 获取发送设置
+                const settings = {
+                    lineEnding: document.getElementById('lineEndingSelect').value,
+                    format: document.getElementById('formatSelect').value
+                };
+                
+                const result = await ipcRenderer.invoke('send-serial-data', data, settings);
+                
+                if (result.success) {
+                    addLogEntry(`发送成功: ${data} (${result.bytesSent} 字节)`, 'success');
+                    
+                    // 根据设置决定是否清空输入框
+                    if (autoClear) {
+                        input.value = '';
+                        input.focus(); // 清空后重新聚焦
+                    }
+                } else {
+                    addLogEntry(`发送失败: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                addLogEntry(`发送失败: ${error.message}`, 'error');
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.textContent = originalText;
             }
         });
 
@@ -1268,6 +1347,66 @@
             });
         }
         
+        // 设置串口数据监听器
+        function setupSerialListeners() {
+            const { ipcRenderer } = require('electron');
+            
+            // 监听串口数据接收
+            ipcRenderer.on('serial-data-received', (event, data) => {
+                const dataContent = document.getElementById('dataContent');
+                if (dataContent) {
+                    // 在接收区域显示数据
+                    const timestamp = new Date().toLocaleTimeString('zh-CN', { 
+                        hour12: false,
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        fractionalSecondDigits: 3
+                    });
+                    
+                    const currentContent = dataContent.value;
+                    const newContent = currentContent + `[${timestamp}] ${data}`;
+                    dataContent.value = newContent;
+                    
+                    // 自动滚动到底部
+                    dataContent.scrollTop = dataContent.scrollHeight;
+                    
+                    // 记录到日志
+                    addLogEntry(`接收到数据: ${data.trim().substring(0, 50)}${data.length > 50 ? '...' : ''}`, 'info');
+                }
+            });
+            
+            // 监听串口连接错误
+            ipcRenderer.on('serial-connection-error', (event, error) => {
+                addLogEntry(`串口错误: ${error}`, 'error');
+                // 重置连接状态
+                resetConnectionState();
+            });
+            
+            // 监听串口连接关闭
+            ipcRenderer.on('serial-connection-closed', (event) => {
+                addLogEntry('串口连接已关闭', 'info');
+                // 重置连接状态
+                resetConnectionState();
+            });
+        }
+        
+        // 重置连接状态
+        function resetConnectionState() {
+            const connectBtn = document.getElementById('connectBtn');
+            const statusDot = document.getElementById('connectionStatus');
+            const statusText = document.getElementById('connectionText');
+            const sendBtn = document.getElementById('sendBtn');
+            
+            connectBtn.textContent = '连接';
+            connectBtn.classList.remove('disconnect');
+            connectBtn.disabled = false;
+            statusDot.classList.remove('connected');
+            statusText.textContent = '未连接';
+            sendBtn.disabled = true;
+            isConnected = false;
+        }
+        
         // 页面加载完成后自动扫描一次
         window.addEventListener('DOMContentLoaded', () => {
             scanSerialPorts(true); // true表示自动选择第一个设备
@@ -1277,6 +1416,9 @@
             
             // 初始化区域大小调整功能
             initResizeHandle();
+            
+            // 设置串口数据接收监听器
+            setupSerialListeners();
             
             
             // 添加配置变更监听器
