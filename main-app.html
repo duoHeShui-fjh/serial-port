@@ -202,110 +202,34 @@
             background: #fff;
             border: 1px solid #ddd;
             border-radius: 6px;
-            padding: 12px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
-
-        .send-input-row {
             display: flex;
-            align-items: center;
-            gap: 12px;
+            flex-direction: column;
+            overflow: hidden;
         }
 
-        .input-group {
-            flex: 1;
+        .send-panel .button-group {
             display: flex;
-            align-items: center;
-            gap: 8px;
+            gap: 5px;
         }
 
-        .input-label {
-            font-weight: 500;
-            color: #333;
-            font-size: 13px;
-            min-width: 40px;
-            flex-shrink: 0;
-        }
-
-        .send-input {
-            flex: 1;
-            padding: 0 12px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            font-size: 13px;
-            height: 32px;
-            line-height: 32px;
-            box-sizing: border-box;
-            transition: border-color 0.2s;
-            background: #fafafa;
-        }
-
-        .send-input:focus {
-            outline: none;
-            border-color: #2196f3;
-            background: #fff;
-            box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.1);
-        }
-
-        .button-group {
-            display: flex;
-            gap: 6px;
-            flex-shrink: 0;
-        }
-
-        .action-btn {
-            background: #f5f5f5;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 12px;
-            font-weight: 500;
-            height: 32px;
-            padding: 0 16px;
-            box-sizing: border-box;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.2s;
-            user-select: none;
-        }
-
-        .action-btn:hover {
-            background: #e8e8e8;
-            border-color: #bbb;
-        }
-
-        .action-btn:active {
-            transform: translateY(1px);
-        }
-
-        .clear-input-btn {
-            color: #666;
-        }
-
-        .clear-input-btn:hover {
-            background: #e0e0e0;
-            color: #333;
-        }
-
-        .send-data-btn {
+        .send-panel .send-data-btn {
             background: #ff9800;
             color: white;
-            border-color: #ff9800;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 11px;
+            margin-left: 5px;
         }
 
-        .send-data-btn:hover {
+        .send-panel .send-data-btn:hover {
             background: #f57c00;
-            border-color: #f57c00;
         }
 
-        .send-data-btn:disabled,
-        .action-btn:disabled {
-            background: #f0f0f0;
-            color: #ccc;
-            border-color: #e0e0e0;
+        .send-panel .send-data-btn:disabled {
+            background: #ccc;
             cursor: not-allowed;
-            transform: none;
         }
 
         /* 侧边日志面板 */
@@ -605,20 +529,14 @@
 
             <!-- 发送控制区 -->
             <div class="send-panel">
-                <div class="send-input-row">
-                    <div class="input-group">
-                        <label class="input-label">发送:</label>
-                        <input type="text" class="send-input" id="inputField" placeholder="请输入要发送的数据...">
-                    </div>
+                <div class="data-header">
+                    <span>发送数据</span>
                     <div class="button-group">
-                        <button class="action-btn clear-input-btn" id="clearInputBtn" title="清空输入框">
-                            <span>清空</span>
-                        </button>
-                        <button class="action-btn send-data-btn" id="sendBtn" title="发送数据">
-                            <span>发送</span>
-                        </button>
+                        <button class="clear-btn" id="clearInputBtn" title="清空输入框">清空</button>
+                        <button class="clear-btn send-data-btn" id="sendBtn" title="发送数据">发送</button>
                     </div>
                 </div>
+                <textarea class="data-content" id="inputField" placeholder="请输入要发送的数据..."></textarea>
             </div>
         </div>
 
