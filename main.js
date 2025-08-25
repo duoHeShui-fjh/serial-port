@@ -202,8 +202,13 @@ ipcMain.handle('send-serial-data', async (event, data, settings) => {
     
     // 处理格式转换
     if (settings.format === 'hex') {
-      // 十六进制格式：移除空格，按每两个字符转换
-      let hexData = data.replace(/\s+/g, '');
+      // 十六进制格式：移除空格和非法字符，只保留0-9A-Fa-f
+      let hexData = data.replace(/\s+/g, '').replace(/[^0-9A-Fa-f]/g, '');
+      
+      // 如果过滤后没有有效字符
+      if (hexData.length === 0) {
+        return { success: false, error: '没有有效的十六进制字符' };
+      }
       
       // 如果是奇数个字符，在倒数第二个位置补0
       if (hexData.length % 2 !== 0) {
@@ -222,9 +227,6 @@ ipcMain.handle('send-serial-data', async (event, data, settings) => {
       for (let i = 0; i < hexData.length; i += 2) {
         const hexByte = hexData.substr(i, 2);
         const byte = parseInt(hexByte, 16);
-        if (isNaN(byte)) {
-          return { success: false, error: `无效的十六进制数据: ${hexByte}` };
-        }
         buffer[i / 2] = byte;
       }
       sendData = buffer;
