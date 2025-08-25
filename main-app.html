@@ -1829,11 +1829,11 @@
             // 监听面板窗口关闭通知
             const { ipcRenderer } = window.require('electron');
             ipcRenderer.on('panel-window-closed', (event, panelType) => {
-                // 显示对应的磁贴
+                // 显示对应的磁贴，恢复原有CSS样式
                 const tabId = panelType + 'Tab';
                 const tab = document.getElementById(tabId);
                 if (tab) {
-                    tab.style.display = 'block';
+                    tab.style.display = ''; // 设置为空字符串，恢复CSS原始样式
                 }
                 openWindows[panelType] = null;
                 addLogEntry(`${getPanelDisplayName(panelType)}窗口已关闭`, 'info');
@@ -1864,7 +1864,7 @@
             // 获取面板显示名称
             function getPanelDisplayName(panelType) {
                 switch (panelType) {
-                    case 'log': return '连接日志';
+                    case 'log': return '日志';
                     case 'settings': return '配置';
                     case 'sendSettings': return '发送设置';
                     default: return '面板';
