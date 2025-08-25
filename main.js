@@ -452,9 +452,9 @@ ipcMain.handle('update-main-window-data', async (event, data) => {
 // 获取面板标题
 function getPanelTitle(panelType) {
   switch (panelType) {
-    case 'log': return '连接日志 - 串口助手';
-    case 'settings': return '配置 - 串口助手';
-    case 'sendSettings': return '发送设置 - 串口助手';
+    case 'log': return '日志 - 串口助手';
+    case 'config': return '配置 - 串口助手';
+    case 'settings': return '设置 - 串口助手';
     default: return '面板窗口 - 串口助手';
   }
 }
@@ -556,13 +556,13 @@ function generatePanelHTML(panelType) {
         <html>
         <head>
           <meta charset="UTF-8">
-          <title>连接日志</title>
+          <title>日志</title>
           ${baseStyles}
         </head>
         <body>
           <div class="panel-container">
             <div class="panel-header">
-              <div class="panel-title">连接日志</div>
+              <div class="panel-title">日志</div>
               <button class="clear-btn" onclick="clearLog()">清除日志</button>
             </div>
             <div class="log-container" id="logContainer">
@@ -695,13 +695,13 @@ function generatePanelHTML(panelType) {
         <html>
         <head>
           <meta charset="UTF-8">
-          <title>发送设置</title>
+          <title>设置</title>
           ${baseStyles}
         </head>
         <body>
           <div class="panel-container">
             <div class="panel-header">
-              <div class="panel-title">发送设置</div>
+              <div class="panel-title">设置</div>
             </div>
             <div class="form-content">
               <div class="form-row">
