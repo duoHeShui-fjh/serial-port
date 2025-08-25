@@ -156,7 +156,6 @@
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 10px;
             padding: 10px;
             overflow: hidden;
         }
@@ -170,6 +169,46 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
+            min-height: 100px;
+        }
+
+        /* 可拖拽分隔条 */
+        .resize-handle {
+            height: 8px;
+            background: transparent;
+            cursor: ns-resize;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 10;
+            margin: 2px 0;
+        }
+
+        .resize-handle:hover {
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        .resize-handle-line {
+            width: 60px;
+            height: 2px;
+            background: #ccc;
+            border-radius: 1px;
+            transition: background-color 0.2s;
+        }
+
+        .resize-handle:hover .resize-handle-line {
+            background: #999;
+            width: 80px;
+        }
+
+        .resize-handle.dragging {
+            background: rgba(33, 150, 243, 0.1);
+        }
+
+        .resize-handle.dragging .resize-handle-line {
+            background: #2196f3;
+            width: 100px;
         }
 
         .data-header {
@@ -205,6 +244,9 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
+            height: 200px;
+            min-height: 80px;
+            flex-shrink: 0;
         }
 
         .send-panel .button-group {
@@ -519,7 +561,7 @@
     <div class="main-content">
         <div class="content-left">
             <!-- 数据显示区 -->
-            <div class="data-display">
+            <div class="data-display" id="dataDisplay">
                 <div class="data-header">
                     <span>接收数据</span>
                     <button class="clear-btn" id="clearDataBtn" title="清空接收数据">清空</button>
@@ -527,8 +569,13 @@
                 <textarea class="data-content" id="dataContent" placeholder="接收到的数据将在此显示..."></textarea>
             </div>
 
+            <!-- 可拖拽的分隔条 -->
+            <div class="resize-handle" id="resizeHandle" title="拖拽调整区域大小">
+                <div class="resize-handle-line"></div>
+            </div>
+
             <!-- 发送控制区 -->
-            <div class="send-panel">
+            <div class="send-panel" id="sendPanel">
                 <div class="data-header">
                     <span>发送数据</span>
                     <div class="button-group">
@@ -1091,12 +1138,102 @@
             }
         }
         
+        // 初始化区域大小调整功能
+        function initResizeHandle() {
+            const resizeHandle = document.getElementById('resizeHandle');
+            const dataDisplay = document.getElementById('dataDisplay');
+            const sendPanel = document.getElementById('sendPanel');
+            const contentLeft = document.querySelector('.content-left');
+            
+            if (!resizeHandle || !dataDisplay || !sendPanel || !contentLeft) return;
+            
+            let isResizing = false;
+            let startY = 0;
+            let startDataHeight = 0;
+            let startSendHeight = 0;
+            let totalHeight = 0;
+            
+            // 鼠标按下开始拖拽
+            resizeHandle.addEventListener('mousedown', function(e) {
+                isResizing = true;
+                startY = e.clientY;
+                
+                // 获取当前高度
+                const contentRect = contentLeft.getBoundingClientRect();
+                const dataRect = dataDisplay.getBoundingClientRect();
+                const sendRect = sendPanel.getBoundingClientRect();
+                const handleRect = resizeHandle.getBoundingClientRect();
+                
+                startDataHeight = dataRect.height;
+                startSendHeight = sendRect.height;
+                totalHeight = contentRect.height - handleRect.height - 20; // 减去padding
+                
+                resizeHandle.classList.add('dragging');
+                document.body.style.cursor = 'ns-resize';
+                document.body.style.userSelect = 'none';
+                
+                e.preventDefault();
+                addLogEntry('开始调整区域大小', 'info');
+            });
+            
+            // 鼠标移动调整大小
+            document.addEventListener('mousemove', function(e) {
+                if (!isResizing) return;
+                
+                const deltaY = e.clientY - startY;
+                const newDataHeight = startDataHeight + deltaY;
+                const newSendHeight = startSendHeight - deltaY;
+                
+                // 限制最小高度
+                const minHeight = 100;
+                const maxDataHeight = totalHeight - minHeight;
+                const maxSendHeight = totalHeight - minHeight;
+                
+                if (newDataHeight >= minHeight && newDataHeight <= maxDataHeight &&
+                    newSendHeight >= minHeight && newSendHeight <= maxSendHeight) {
+                    
+                    // 设置新高度
+                    dataDisplay.style.height = newDataHeight + 'px';
+                    sendPanel.style.height = newSendHeight + 'px';
+                    
+                    // 调整flex属性
+                    dataDisplay.style.flex = 'none';
+                    sendPanel.style.flex = 'none';
+                }
+                
+                e.preventDefault();
+            });
+            
+            // 鼠标松开结束拖拽
+            document.addEventListener('mouseup', function(e) {
+                if (isResizing) {
+                    isResizing = false;
+                    resizeHandle.classList.remove('dragging');
+                    document.body.style.cursor = '';
+                    document.body.style.userSelect = '';
+                    addLogEntry('区域大小调整完成', 'info');
+                }
+            });
+            
+            // 双击重置为默认比例
+            resizeHandle.addEventListener('dblclick', function() {
+                dataDisplay.style.height = '';
+                sendPanel.style.height = '200px';
+                dataDisplay.style.flex = '1';
+                sendPanel.style.flex = 'none';
+                addLogEntry('重置为默认区域大小', 'info');
+            });
+        }
+        
         // 页面加载完成后自动扫描一次
         window.addEventListener('DOMContentLoaded', () => {
             scanSerialPorts(true); // true表示自动选择第一个设备
             
             // 初始化磁铁功能
             initSidebarTabs();
+            
+            // 初始化区域大小调整功能
+            initResizeHandle();
             
             
             // 添加配置变更监听器
