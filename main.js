@@ -588,7 +588,7 @@ function generatePanelHTML(panelType) {
         </body>
         </html>`;
 
-    case 'settings':
+    case 'config':
       return `<!DOCTYPE html>
         <html>
         <head>
@@ -656,8 +656,8 @@ function generatePanelHTML(panelType) {
             
             // 监听数据同步
             ipcRenderer.on('data-sync', (event, data) => {
-              if (data.type === 'settings-update') {
-                // 更新设置界面的值
+              if (data.type === 'config-update') {
+                // 更新配置界面的值
                 const selects = document.querySelectorAll('select');
                 if (data.baudrate && selects[0]) selects[0].value = data.baudrate;
                 if (data.databits && selects[1]) selects[1].value = data.databits;
@@ -672,15 +672,15 @@ function generatePanelHTML(panelType) {
               const selects = document.querySelectorAll('select');
               selects.forEach((select, index) => {
                 select.addEventListener('change', () => {
-                  const settingsData = {
-                    type: 'settings-update',
+                  const configData = {
+                    type: 'config-update',
                     baudrate: selects[0]?.value,
                     databits: selects[1]?.value,
                     stopbits: selects[2]?.value,
                     parity: selects[3]?.value,
                     flowControl: selects[4]?.value
                   };
-                  ipcRenderer.invoke('update-main-window-data', settingsData);
+                  ipcRenderer.invoke('update-main-window-data', configData);
                 });
               });
             }
@@ -709,7 +709,7 @@ function generatePanelHTML(panelType) {
         </body>
         </html>`;
 
-    case 'sendSettings':
+    case 'settings':
       return `<!DOCTYPE html>
         <html>
         <head>
@@ -724,35 +724,46 @@ function generatePanelHTML(panelType) {
               <button class="clear-btn" onclick="resetSettings()">默认</button>
             </div>
             <div class="form-content">
+              <h3 style="margin-bottom: 10px; color: #333;">发送设置</h3>
               <div class="form-row">
-              <label class="form-label">换行:</label>
-              <select class="form-control">
-                <option value="LF">LF</option>
-                <option value="CR">CR</option>
-                <option value="CRLF">CR+LF</option>
-                <option value="NONE">无</option>
-              </select>
-            </div>
-            <div class="form-row">
-              <label class="form-label">字符延迟:</label>
-              <select class="form-control">
-                <option value="0">0 ms</option>
-                <option value="10">10 ms</option>
-                <option value="50">50 ms</option>
-                <option value="100">100 ms</option>
-              </select>
-            </div>
-            <div class="form-row">
-              <label class="form-label">格式:</label>
-              <select class="form-control">
-                <option value="text">文本</option>
-                <option value="hex">十六进制</option>
-              </select>
-            </div>
-            <div class="form-row">
-              <label class="form-label">发送后清空:</label>
-              <input type="checkbox" checked>
-            </div>
+                <label class="form-label">发送方式:</label>
+                <select class="form-control" id="sendModeSelect">
+                  <option value="enter" selected>回车发送</option>
+                  <option value="ctrl-enter">Ctrl+回车发送</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label class="form-label">发送后清空:</label>
+                <input type="checkbox" id="clearAfterSendCheck" checked>
+              </div>
+              <div class="form-row">
+                <label class="form-label">发送格式:</label>
+                <select class="form-control" id="sendFormatSelect">
+                  <option value="text">文本</option>
+                  <option value="hex">十六进制</option>
+                </select>
+              </div>
+              
+              <h3 style="margin: 20px 0 10px 0; color: #333;">接收设置</h3>
+              <div class="form-row">
+                <label class="form-label">接收格式:</label>
+                <select class="form-control" id="receiveFormatSelect">
+                  <option value="text">文本</option>
+                  <option value="hex">十六进制</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label class="form-label">时间戳间隔(μs):</label>
+                <input type="number" class="form-control" id="timestampIntervalInput" min="1" max="4294967295" value="100">
+              </div>
+              <div class="form-row">
+                <label class="form-label">显示时间戳:</label>
+                <input type="checkbox" id="showTimestampCheck" checked>
+              </div>
+              <div class="form-row">
+                <label class="form-label">自动换行:</label>
+                <input type="checkbox" id="autoWrapCheck" checked>
+              </div>
             </div>
           </div>
           <script>
@@ -760,7 +771,7 @@ function generatePanelHTML(panelType) {
             
             // 监听数据同步
             ipcRenderer.on('data-sync', (event, data) => {
-              if (data.type === 'send-settings-update') {
+              if (data.type === 'settings-update') {
                 const selects = document.querySelectorAll('select');
                 const checkbox = document.querySelector('input[type="checkbox"]');
                 if (data.lineEnding && selects[0]) selects[0].value = data.lineEnding;
@@ -785,7 +796,7 @@ function generatePanelHTML(panelType) {
               
               function sendUpdate() {
                 const sendSettingsData = {
-                  type: 'send-settings-update',
+                  type: 'settings-update',
                   lineEnding: selects[0]?.value,
                   charDelay: selects[1]?.value,
                   format: selects[2]?.value,
