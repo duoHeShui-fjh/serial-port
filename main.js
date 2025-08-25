@@ -203,9 +203,19 @@ ipcMain.handle('send-serial-data', async (event, data, settings) => {
     // 处理格式转换
     if (settings.format === 'hex') {
       // 十六进制格式：移除空格，按每两个字符转换
-      const hexData = data.replace(/\s+/g, '');
+      let hexData = data.replace(/\s+/g, '');
+      
+      // 如果是奇数个字符，在倒数第二个位置补0
       if (hexData.length % 2 !== 0) {
-        return { success: false, error: '十六进制数据长度必须为偶数' };
+        if (hexData.length === 1) {
+          // 只有一个字符时，在前面补0
+          hexData = '0' + hexData;
+        } else {
+          // 多个字符时，在倒数第二个位置插入0
+          const lastChar = hexData.slice(-1);
+          const beforeLast = hexData.slice(0, -1);
+          hexData = beforeLast + '0' + lastChar;
+        }
       }
       
       const buffer = Buffer.alloc(hexData.length / 2);
