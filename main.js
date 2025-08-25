@@ -1,8 +1,36 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
 const { SerialPort } = require('serialport');
+const fs = require('fs');
+const path = require('path');
 
 let mainWindow;
 let currentPort = null; // 当前打开的串口连接
+
+// 配置文件路径
+const configPath = path.join(app.getPath('userData'), 'config.json');
+
+// 默认配置
+const defaultConfig = {
+  serial: {
+    baudrate: '921600',
+    databits: '8',
+    stopbits: '1',
+    parity: 'none'
+  },
+  send: {
+    sendMode: 'enter',
+    lineEnding: 'LF',
+    charDelay: '0',
+    format: 'text',
+    autoClear: false
+  },
+  recv: {
+    format: 'text',
+    timestampInterval: 100,
+    showTimestamp: true,
+    autoWrap: true
+  }
+};
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -22,7 +50,7 @@ function createWindow() {
 
   // 开发模式下打开开发者工具
   // mainWindow.webContents.openDevTools();
-
+  console.log('配置文件路径:', configPath);
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -267,6 +295,68 @@ ipcMain.handle('send-serial-data', async (event, data, settings) => {
     return { success: true, message: '数据发送成功', bytesSent: sendData.length };
   } catch (error) {
     console.error('串口发送错误:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// 读取配置文件
+function loadConfig() {
+  try {
+    if (fs.existsSync(configPath)) {
+      const configData = fs.readFileSync(configPath, 'utf8');
+      const config = JSON.parse(configData);
+      // 合并默认配置，确保所有字段都存在
+      return {
+        serial: { ...defaultConfig.serial, ...config.serial },
+        send: { ...defaultConfig.send, ...config.send },
+        recv: { ...defaultConfig.recv, ...config.recv }
+      };
+    }
+  } catch (error) {
+    console.error('读取配置文件失败:', error);
+  }
+  return defaultConfig;
+}
+
+// 保存配置文件
+function saveConfig(config) {
+  try {
+    // 确保用户数据目录存在
+    const userDataPath = app.getPath('userData');
+    if (!fs.existsSync(userDataPath)) {
+      fs.mkdirSync(userDataPath, { recursive: true });
+    }
+    
+    fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
+    return true;
+  } catch (error) {
+    console.error('保存配置文件失败:', error);
+    return false;
+  }
+}
+
+// 获取配置API
+ipcMain.handle('get-config', async () => {
+  try {
+    const config = loadConfig();
+    return { success: true, config };
+  } catch (error) {
+    console.error('获取配置错误:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// 保存配置API
+ipcMain.handle('save-config', async (event, config) => {
+  try {
+    const success = saveConfig(config);
+    if (success) {
+      return { success: true, message: '配置保存成功' };
+    } else {
+      return { success: false, error: '配置保存失败' };
+    }
+  } catch (error) {
+    console.error('保存配置错误:', error);
     return { success: false, error: error.message };
   }
 });

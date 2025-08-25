@@ -591,7 +591,7 @@
         <div class="sidebar-log" id="sidebarLog">
             <div class="sidebar-tab log-tab" id="logTab">日志</div>
             <div class="log-header">
-                <span>连接日志</span>
+                <span>日志</span>
                 <div class="log-controls">
                     <button class="clear-btn" id="clearLogBtn">清除</button>
                     <button class="share-btn" id="logShareBtn" title="在新窗口打开">🔗</button>
@@ -672,7 +672,7 @@
         <div class="sidebar-send-settings" id="sidebarSendSettings">
             <div class="sidebar-tab send-settings-tab" id="sendSettingsTab">设置</div>
             <div class="settings-header">
-                <span>发送设置</span>
+                <span>设置</span>
                 <div class="log-controls">
                     <button class="share-btn" id="sendSettingsShareBtn" title="在新窗口打开">🔗</button>
                 </div>
@@ -1479,6 +1479,82 @@
             });
         }
         
+        // 保存配置到文件
+        async function saveConfigToFile() {
+            try {
+                const config = {
+                    serial: {
+                        baudrate: document.getElementById('baudrateSelect').value,
+                        databits: document.getElementById('databitsSelect').value,
+                        stopbits: document.getElementById('stopbitsSelect').value,
+                        parity: document.getElementById('paritySelect').value
+                    },
+                    send: {
+                        sendMode: document.getElementById('sendModeSelect').value,
+                        lineEnding: document.getElementById('lineEndingSelect').value,
+                        charDelay: document.getElementById('charDelaySelect').value,
+                        format: document.getElementById('formatSelect').value,
+                        autoClear: document.getElementById('autoClearInput').checked
+                    },
+                    recv: {
+                        format: document.getElementById('recvFormatSelect').value,
+                        timestampInterval: parseInt(document.getElementById('timestampIntervalInput').value),
+                        showTimestamp: document.getElementById('showTimestampInput').checked,
+                        autoWrap: document.getElementById('autoWrapInput').checked
+                    }
+                };
+                
+                const result = await ipcRenderer.invoke('save-config', config);
+                if (!result.success) {
+                    console.error('配置保存失败:', result.error);
+                }
+            } catch (error) {
+                console.error('配置保存错误:', error);
+            }
+        }
+        
+        // 从文件加载配置
+        async function loadConfigFromFile() {
+            try {
+                const result = await ipcRenderer.invoke('get-config');
+                if (result.success && result.config) {
+                    const config = result.config;
+                    
+                    // 设置串口配置
+                    if (config.serial) {
+                        document.getElementById('baudrateSelect').value = config.serial.baudrate;
+                        document.getElementById('databitsSelect').value = config.serial.databits;
+                        document.getElementById('stopbitsSelect').value = config.serial.stopbits;
+                        document.getElementById('paritySelect').value = config.serial.parity;
+                        updateSerialConfigStatus();
+                    }
+                    
+                    // 设置发送配置
+                    if (config.send) {
+                        document.getElementById('sendModeSelect').value = config.send.sendMode;
+                        document.getElementById('lineEndingSelect').value = config.send.lineEnding;
+                        document.getElementById('charDelaySelect').value = config.send.charDelay;
+                        document.getElementById('formatSelect').value = config.send.format;
+                        document.getElementById('autoClearInput').checked = config.send.autoClear;
+                    }
+                    
+                    // 设置接收配置
+                    if (config.recv) {
+                        document.getElementById('recvFormatSelect').value = config.recv.format;
+                        document.getElementById('timestampIntervalInput').value = config.recv.timestampInterval;
+                        document.getElementById('showTimestampInput').checked = config.recv.showTimestamp;
+                        document.getElementById('autoWrapInput').checked = config.recv.autoWrap;
+                    }
+                    
+                    addLogEntry('配置已加载', 'info');
+                } else {
+                    console.error('配置加载失败:', result.error);
+                }
+            } catch (error) {
+                console.error('配置加载错误:', error);
+            }
+        }
+        
         // 重置连接状态
         function resetConnectionState() {
             const connectBtn = document.getElementById('connectBtn');
@@ -1504,7 +1580,10 @@
         }
         
         // 页面加载完成后自动扫描一次
-        window.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('DOMContentLoaded', async () => {
+            // 加载保存的配置
+            await loadConfigFromFile();
+            
             scanSerialPorts(true); // true表示自动选择第一个设备
             
             // 初始化磁铁功能
@@ -1540,6 +1619,9 @@
                             autoWrap: document.getElementById('autoWrapInput').checked
                         };
                         ipcRenderer.invoke('sync-data-to-panels', settingsData);
+                        
+                        // 保存配置
+                        saveConfigToFile();
                     });
                 }
             });
@@ -1561,6 +1643,9 @@
                             recvFormat: document.getElementById('recvFormatSelect').value
                         };
                         ipcRenderer.invoke('sync-data-to-panels', settingsData);
+                        
+                        // 保存配置
+                        saveConfigToFile();
                     });
                 }
             });
@@ -1581,6 +1666,9 @@
                             recvFormat: document.getElementById('recvFormatSelect').value
                         };
                         ipcRenderer.invoke('sync-data-to-panels', settingsData);
+                        
+                        // 保存配置
+                        saveConfigToFile();
                     });
                 }
             });
@@ -1592,6 +1680,7 @@
                     element.addEventListener('change', function() {
                         addLogEntry(`发送设置更新: ${this.previousElementSibling.textContent} = ${this.options[this.selectedIndex].text}`, 'info');
                         syncSendSettingsToPanels();
+                        saveConfigToFile();
                     });
                 }
             });
@@ -1602,6 +1691,7 @@
                 autoClearCheckbox.addEventListener('change', function() {
                     addLogEntry(`发送后清空设置: ${this.checked ? '开启' : '关闭'}`, 'info');
                     syncSendSettingsToPanels();
+                    saveConfigToFile();
                 });
             }
             
