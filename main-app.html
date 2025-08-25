@@ -1347,6 +1347,11 @@
             });
         }
         
+        // 数据接收缓冲区
+        let dataBuffer = '';
+        let lastDataTime = 0;
+        let dataTimeout = null;
+        
         // 设置串口数据监听器
         function setupSerialListeners() {
             const { ipcRenderer } = require('electron');
@@ -1355,26 +1360,61 @@
             ipcRenderer.on('serial-data-received', (event, data) => {
                 const dataContent = document.getElementById('dataContent');
                 if (dataContent) {
-                    // 在接收区域显示数据
-                    const timestamp = new Date().toLocaleTimeString('zh-CN', { 
-                        hour12: false,
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        second: '2-digit',
-                        fractionalSecondDigits: 3
-                    });
+                    const now = Date.now();
                     
-                    const currentContent = dataContent.value;
-                    const newContent = currentContent + `[${timestamp}] ${data}`;
-                    dataContent.value = newContent;
+                    // 如果距离上次数据超过100ms，或者缓冲区为空，添加时间戳
+                    const shouldAddTimestamp = (now - lastDataTime > 100) || dataBuffer.length === 0;
                     
-                    // 自动滚动到底部
-                    dataContent.scrollTop = dataContent.scrollHeight;
+                    if (shouldAddTimestamp && dataBuffer.length > 0) {
+                        // 先输出之前缓冲的数据
+                        flushDataBuffer();
+                    }
                     
-                    // 记录到日志
-                    addLogEntry(`接收到数据: ${data.trim().substring(0, 50)}${data.length > 50 ? '...' : ''}`, 'info');
+                    if (shouldAddTimestamp) {
+                        const timestamp = new Date().toLocaleTimeString('zh-CN', { 
+                            hour12: false,
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit',
+                            fractionalSecondDigits: 3
+                        });
+                        dataBuffer = `[${timestamp}] `;
+                    }
+                    
+                    // 添加数据到缓冲区
+                    dataBuffer += data;
+                    lastDataTime = now;
+                    
+                    // 清除之前的定时器
+                    if (dataTimeout) {
+                        clearTimeout(dataTimeout);
+                    }
+                    
+                    // 设置定时器，100ms后输出缓冲区内容
+                    dataTimeout = setTimeout(flushDataBuffer, 100);
+                    
+                    // 记录到日志（减少日志频率）
+                    if (shouldAddTimestamp) {
+                        addLogEntry(`接收到数据: ${data.trim().substring(0, 50)}${data.length > 50 ? '...' : ''}`, 'info');
+                    }
                 }
             });
+            
+            // 输出缓冲区数据到显示区域
+            function flushDataBuffer() {
+                if (dataBuffer.length > 0) {
+                    const dataContent = document.getElementById('dataContent');
+                    if (dataContent) {
+                        dataContent.value += dataBuffer + '\n';
+                        dataContent.scrollTop = dataContent.scrollHeight;
+                    }
+                    dataBuffer = '';
+                }
+                if (dataTimeout) {
+                    clearTimeout(dataTimeout);
+                    dataTimeout = null;
+                }
+            }
             
             // 监听串口连接错误
             ipcRenderer.on('serial-connection-error', (event, error) => {
@@ -1405,6 +1445,14 @@
             statusText.textContent = '未连接';
             sendBtn.disabled = true;
             isConnected = false;
+            
+            // 清理数据接收缓冲区
+            if (dataTimeout) {
+                clearTimeout(dataTimeout);
+                dataTimeout = null;
+            }
+            dataBuffer = '';
+            lastDataTime = 0;
         }
         
         // 页面加载完成后自动扫描一次
