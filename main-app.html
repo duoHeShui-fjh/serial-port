@@ -1813,6 +1813,9 @@
                     document.getElementById('paritySelect').value = 'none';
                     updateSerialConfigStatus();
                     addLogEntry('配置已重置为默认值', 'info');
+                    
+                    // 保存默认配置到文件
+                    saveConfigToFile();
                 });
             }
 
@@ -1829,6 +1832,9 @@
                     document.getElementById('showTimestampCheck').checked = true;
                     document.getElementById('autoWrapCheck').checked = true;
                     addLogEntry('设置已重置为默认值', 'info');
+                    
+                    // 保存默认设置到文件
+                    saveConfigToFile();
                 });
             }
             
