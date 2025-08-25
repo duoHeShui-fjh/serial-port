@@ -600,6 +600,7 @@ function generatePanelHTML(panelType) {
           <div class="panel-container">
             <div class="panel-header">
               <div class="panel-title">配置</div>
+              <button class="clear-btn" onclick="resetConfig()">默认</button>
             </div>
             <div class="form-content">
               <div class="form-row">
@@ -684,6 +685,24 @@ function generatePanelHTML(panelType) {
               });
             }
             
+            // 恢复默认配置函数
+            function resetConfig() {
+              if (confirm('确定要恢复默认配置吗？')) {
+                const selects = document.querySelectorAll('select');
+                if (selects[0]) selects[0].value = '921600'; // 波特率
+                if (selects[1]) selects[1].value = '8'; // 数据位
+                if (selects[2]) selects[2].value = '1'; // 停止位
+                if (selects[3]) selects[3].value = 'none'; // 校验位
+                if (selects[4]) selects[4].value = 'none'; // 流控制
+                
+                // 触发change事件，同步到主窗口
+                selects.forEach(select => {
+                  const event = new Event('change');
+                  select.dispatchEvent(event);
+                });
+              }
+            }
+            
             // 页面加载完成后初始化
             document.addEventListener('DOMContentLoaded', setupSyncListeners);
           </script>
@@ -702,6 +721,7 @@ function generatePanelHTML(panelType) {
           <div class="panel-container">
             <div class="panel-header">
               <div class="panel-title">设置</div>
+              <button class="clear-btn" onclick="resetSettings()">默认</button>
             </div>
             <div class="form-content">
               <div class="form-row">
@@ -772,6 +792,29 @@ function generatePanelHTML(panelType) {
                   autoClear: checkbox?.checked
                 };
                 ipcRenderer.invoke('update-main-window-data', sendSettingsData);
+              }
+            }
+            
+            // 恢复默认设置函数
+            function resetSettings() {
+              if (confirm('确定要恢复默认设置吗？')) {
+                const selects = document.querySelectorAll('select');
+                const checkbox = document.querySelector('input[type="checkbox"]');
+                
+                if (selects[0]) selects[0].value = 'LF'; // 换行
+                if (selects[1]) selects[1].value = '0'; // 字符延迟
+                if (selects[2]) selects[2].value = 'text'; // 格式
+                if (checkbox) checkbox.checked = false; // 发送后清空
+                
+                // 触发change事件，同步到主窗口
+                selects.forEach(select => {
+                  const event = new Event('change');
+                  select.dispatchEvent(event);
+                });
+                if (checkbox) {
+                  const event = new Event('change');
+                  checkbox.dispatchEvent(event);
+                }
               }
             }
             

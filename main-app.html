@@ -607,6 +607,7 @@
             <div class="settings-header">
                 <span>配置</span>
                 <div class="log-controls">
+                    <button class="clear-btn" id="resetConfigBtn" title="恢复默认配置">默认</button>
                     <button class="share-btn" id="settingsShareBtn" title="在新窗口打开">🔗</button>
                 </div>
             </div>
@@ -674,6 +675,7 @@
             <div class="settings-header">
                 <span>设置</span>
                 <div class="log-controls">
+                    <button class="clear-btn" id="resetSettingsBtn" title="恢复默认设置">默认</button>
                     <button class="share-btn" id="sendSettingsShareBtn" title="在新窗口打开">🔗</button>
                 </div>
             </div>
@@ -1823,6 +1825,36 @@
                     } catch (error) {
                         addLogEntry('打开发送设置窗口出错: ' + error.message, 'error');
                     }
+                });
+            }
+
+            // 配置默认按钮事件处理
+            const resetConfigBtn = document.getElementById('resetConfigBtn');
+            if (resetConfigBtn) {
+                resetConfigBtn.addEventListener('click', () => {
+                    // 重置串口配置为默认值
+                    document.getElementById('baudrateSelect').value = '115200';
+                    document.getElementById('databitsSelect').value = '8';
+                    document.getElementById('stopbitsSelect').value = '1'; 
+                    document.getElementById('paritySelect').value = 'none';
+                    updateSerialConfigStatus();
+                    addLogEntry('配置已重置为默认值', 'info');
+                });
+            }
+
+            // 设置默认按钮事件处理  
+            const resetSettingsBtn = document.getElementById('resetSettingsBtn');
+            if (resetSettingsBtn) {
+                resetSettingsBtn.addEventListener('click', () => {
+                    // 重置发送和接收设置为默认值
+                    document.getElementById('sendModeSelect').value = 'enter';
+                    document.getElementById('clearAfterSendCheck').checked = true;
+                    document.getElementById('sendFormatSelect').value = 'text';
+                    document.getElementById('receiveFormatSelect').value = 'text';
+                    document.getElementById('timestampIntervalInput').value = '100';
+                    document.getElementById('showTimestampCheck').checked = true;
+                    document.getElementById('autoWrapCheck').checked = true;
+                    addLogEntry('设置已重置为默认值', 'info');
                 });
             }
             
