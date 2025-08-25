@@ -32,10 +32,24 @@ const defaultConfig = {
   }
 };
 
-function createWindow() {
+async function createWindow() {
+  // 尝试加载保存的窗口配置
+  let windowConfig = { width: 800, height: 600 };
+  try {
+    const config = await loadConfig();
+    if (config && config.ui && config.ui.windowSize) {
+      windowConfig = {
+        width: config.ui.windowSize.width || 800,
+        height: config.ui.windowSize.height || 600
+      };
+    }
+  } catch (error) {
+    console.log('加载窗口配置失败，使用默认值:', error);
+  }
+
   mainWindow = new BrowserWindow({
-    width: 800,
-    height: 600,
+    width: windowConfig.width,
+    height: windowConfig.height,
     webPreferences: {
       nodeIntegration: true,
       contextIsolation: false
@@ -56,7 +70,9 @@ function createWindow() {
   });
 }
 
-app.on('ready', createWindow);
+app.on('ready', async () => {
+  await createWindow();
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
@@ -339,7 +355,8 @@ function loadConfig() {
       return {
         serial: { ...defaultConfig.serial, ...config.serial },
         send: { ...defaultConfig.send, ...config.send },
-        recv: { ...defaultConfig.recv, ...config.recv }
+        recv: { ...defaultConfig.recv, ...config.recv },
+        ui: config.ui || {} // 保留UI配置
       };
     }
   } catch (error) {

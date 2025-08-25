@@ -31,6 +31,11 @@
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
             font-size: 13px;
         }
+        .button-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
 
         .device-section {
             display: flex;
@@ -72,6 +77,32 @@
 
         .connect-btn.disconnect:hover {
             background: #da190b;
+        }
+        .reset-btn {
+            background: #ff9800;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: background-color 0.3s;
+        }
+        .reset-btn:hover {
+            background: #f57c00;
+        }
+        .save-btn {
+            background: #2196f3;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: background-color 0.3s;
+        }
+        .save-btn:hover {
+            background: #1976d2;
         }
 
         .settings-btn {
@@ -542,7 +573,11 @@
             </select>
             <button id="scanBtn" class="scan-btn" title="扫描串口设备">扫描</button>
         </div>
-        <button id="connectBtn" class="connect-btn">连接</button>
+        <div class="button-group">
+            <button id="connectBtn" class="connect-btn">连接</button>
+            <button id="resetUIBtn" class="reset-btn" title="恢复默认窗口和磁贴位置">默认</button>
+            <button id="saveUIBtn" class="save-btn" title="保存当前窗口布局">保存</button>
+        </div>
         
         <div class="toolbar-right">
             <div class="status-info">
@@ -731,6 +766,7 @@
         const { ipcRenderer } = require('electron');
         let isConnected = false;
         let availablePorts = [];
+        let lastConnectedPort = null;
         
         // 连接/断开按钮
         document.getElementById('connectBtn').addEventListener('click', async function() {
@@ -769,7 +805,11 @@
                         statusText.textContent = '已连接';
                         sendBtn.disabled = false;
                         isConnected = true;
+                        lastConnectedPort = selectedPort; // 记录最后连接的端口
                         addLogEntry(`串口连接成功: ${selectedPort}`, 'success');
+                        
+                        // 保存配置（包含最后连接的端口）
+                        saveConfigToFile();
                     } else {
                         addLogEntry(`连接失败: ${result.error}`, 'error');
                     }
@@ -1252,6 +1292,11 @@
             if (isDragging && currentDragTab) {
                 currentDragTab.classList.remove('dragging');
                 addLogEntry('磁贴位置已调整', 'info');
+                
+                // 保存磁贴位置
+                setTimeout(() => {
+                    saveConfigToFile();
+                }, 100);
             }
             
             // 重置所有拖拽状态
@@ -1327,6 +1372,16 @@
                     // 调整flex属性
                     dataDisplay.style.flex = 'none';
                     sendPanel.style.flex = 'none';
+                    
+                    // 强制刷新发送框布局
+                    const inputField = document.getElementById('inputField');
+                    if (inputField) {
+                        // 触发重新布局
+                        inputField.style.height = 'auto';
+                        setTimeout(() => {
+                            inputField.style.height = '';
+                        }, 0);
+                    }
                 }
                 
                 e.preventDefault();
@@ -1340,6 +1395,11 @@
                     document.body.style.cursor = '';
                     document.body.style.userSelect = '';
                     addLogEntry('区域大小调整完成', 'info');
+                    
+                    // 保存面板大小
+                    setTimeout(() => {
+                        saveConfigToFile();
+                    }, 100);
                 }
             });
             
@@ -1463,6 +1523,27 @@
         // 保存配置到文件
         async function saveConfigToFile() {
             try {
+                // 获取窗口和面板尺寸
+                const dataDisplay = document.getElementById('dataDisplay');
+                const sendPanel = document.getElementById('sendPanel');
+                const windowSize = {
+                    width: window.innerWidth,
+                    height: window.innerHeight
+                };
+                const panelSizes = {
+                    dataHeight: dataDisplay ? dataDisplay.offsetHeight : null,
+                    sendHeight: sendPanel ? sendPanel.offsetHeight : null
+                };
+                
+                // 获取磁贴位置
+                const tabPositions = {};
+                ['logTab', 'configTab', 'settingsTab'].forEach(tabId => {
+                    const tab = document.getElementById(tabId);
+                    if (tab && tab.style.top) {
+                        tabPositions[tabId] = tab.style.top;
+                    }
+                });
+
                 const config = {
                     serial: {
                         baudrate: document.getElementById('baudrateSelect').value,
@@ -1480,6 +1561,12 @@
                         timestampInterval: parseInt(document.getElementById('timestampIntervalInput').value),
                         showTimestamp: document.getElementById('showTimestampCheck').checked,
                         autoWrap: document.getElementById('autoWrapCheck').checked
+                    },
+                    ui: {
+                        windowSize: windowSize,
+                        panelSizes: panelSizes,
+                        tabPositions: tabPositions,
+                        lastConnectedPort: lastConnectedPort || null
                     }
                 };
                 
@@ -1521,6 +1608,50 @@
                         document.getElementById('timestampIntervalInput').value = config.recv.timestampInterval;
                         document.getElementById('showTimestampCheck').checked = config.recv.showTimestamp;
                         document.getElementById('autoWrapCheck').checked = config.recv.autoWrap;
+                    }
+                    
+                    // 恢复UI状态
+                    if (config.ui) {
+                        // 恢复最后连接的端口
+                        if (config.ui.lastConnectedPort) {
+                            lastConnectedPort = config.ui.lastConnectedPort;
+                            const portSelect = document.getElementById('portSelect');
+                            if (portSelect) {
+                                // 设置默认选中的端口
+                                setTimeout(() => {
+                                    for (let i = 0; i < portSelect.options.length; i++) {
+                                        if (portSelect.options[i].value === lastConnectedPort) {
+                                            portSelect.selectedIndex = i;
+                                            break;
+                                        }
+                                    }
+                                }, 500); // 等待端口扫描完成
+                            }
+                        }
+                        
+                        // 恢复面板大小
+                        if (config.ui.panelSizes) {
+                            const dataDisplay = document.getElementById('dataDisplay');
+                            const sendPanel = document.getElementById('sendPanel');
+                            if (config.ui.panelSizes.dataHeight && dataDisplay) {
+                                dataDisplay.style.height = config.ui.panelSizes.dataHeight + 'px';
+                                dataDisplay.style.flex = 'none';
+                            }
+                            if (config.ui.panelSizes.sendHeight && sendPanel) {
+                                sendPanel.style.height = config.ui.panelSizes.sendHeight + 'px';
+                                sendPanel.style.flex = 'none';
+                            }
+                        }
+                        
+                        // 恢复磁贴位置
+                        if (config.ui.tabPositions) {
+                            Object.entries(config.ui.tabPositions).forEach(([tabId, position]) => {
+                                const tab = document.getElementById(tabId);
+                                if (tab) {
+                                    tab.style.top = position;
+                                }
+                            });
+                        }
                     }
                     
                     addLogEntry('配置已加载', 'info');
@@ -1568,6 +1699,17 @@
             
             // 初始化区域大小调整功能
             initResizeHandle();
+            
+            // 添加窗口大小变化监听器
+            let resizeTimeout;
+            window.addEventListener('resize', function() {
+                clearTimeout(resizeTimeout);
+                resizeTimeout = setTimeout(() => {
+                    // 延迟保存，避免频繁保存
+                    saveConfigToFile();
+                    addLogEntry('窗口大小已变化并保存', 'info');
+                }, 1000);
+            });
             
             // 设置串口数据接收监听器
             setupSerialListeners();
@@ -1834,6 +1976,51 @@
                     
                     // 保存默认设置到文件
                     saveConfigToFile();
+                });
+            }
+
+            // UI保存按钮事件处理
+            const saveUIBtn = document.getElementById('saveUIBtn');
+            if (saveUIBtn) {
+                saveUIBtn.addEventListener('click', () => {
+                    saveConfigToFile();
+                    addLogEntry('当前窗口布局已保存', 'success');
+                });
+            }
+
+            // UI默认按钮事件处理
+            const resetUIBtn = document.getElementById('resetUIBtn');
+            if (resetUIBtn) {
+                resetUIBtn.addEventListener('click', () => {
+                    if (confirm('确定要恢复默认窗口大小和磁贴位置吗？')) {
+                        // 恢复窗口默认大小（如果需要的话，这里主要是重置面板大小）
+                        const dataDisplay = document.getElementById('dataDisplay');
+                        const sendPanel = document.getElementById('sendPanel');
+                        
+                        // 重置面板大小
+                        if (dataDisplay) {
+                            dataDisplay.style.height = '';
+                            dataDisplay.style.flex = '1';
+                        }
+                        if (sendPanel) {
+                            sendPanel.style.height = '200px';
+                            sendPanel.style.flex = 'none';
+                        }
+                        
+                        // 重置磁贴位置为默认位置
+                        const logTab = document.getElementById('logTab');
+                        const configTab = document.getElementById('configTab');  
+                        const settingsTab = document.getElementById('settingsTab');
+                        
+                        if (logTab) logTab.style.top = '20px';
+                        if (configTab) configTab.style.top = '90px';
+                        if (settingsTab) settingsTab.style.top = '160px';
+                        
+                        addLogEntry('已恢复默认窗口和磁贴布局', 'info');
+                        
+                        // 保存重置后的设置
+                        saveConfigToFile();
+                    }
                 });
             }
             
