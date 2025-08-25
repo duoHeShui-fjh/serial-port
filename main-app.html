@@ -664,6 +664,7 @@
                         </select>
                     </div>
                 </div>
+                
             </div>
         </div>
 
@@ -714,6 +715,30 @@
                     <div class="settings-row">
                         <label class="settings-label">发送后清空:</label>
                         <input type="checkbox" class="settings-control" id="autoClearInput">
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3>接收设置</h3>
+                    <div class="settings-row">
+                        <label class="settings-label">格式:</label>
+                        <select class="settings-control" id="recvFormatSelect">
+                            <option value="text" selected>文本</option>
+                            <option value="hex">十六进制</option>
+                        </select>
+                    </div>
+                    <div class="settings-row">
+                        <label class="settings-label">时间戳间隔:</label>
+                        <input type="number" class="settings-control" id="timestampIntervalInput" 
+                               value="100" min="1" max="4294967295" title="单位：微秒(μs)，范围：1-4294967295">
+                    </div>
+                    <div class="settings-row">
+                        <label class="settings-label">显示时间戳:</label>
+                        <input type="checkbox" class="settings-control" id="showTimestampInput" checked>
+                    </div>
+                    <div class="settings-row">
+                        <label class="settings-label">自动换行:</label>
+                        <input type="checkbox" class="settings-control" id="autoWrapInput" checked>
                     </div>
                 </div>
             </div>
@@ -1362,15 +1387,24 @@
                 if (dataContent) {
                     const now = Date.now();
                     
-                    // 如果距离上次数据超过100ms，或者缓冲区为空，添加时间戳
-                    const shouldAddTimestamp = (now - lastDataTime > 100) || dataBuffer.length === 0;
+                    // 获取用户设置
+                    const timestampInterval = parseInt(document.getElementById('timestampIntervalInput').value) || 100;
+                    const showTimestamp = document.getElementById('showTimestampInput').checked;
+                    const recvFormat = document.getElementById('recvFormatSelect').value;
+                    const autoWrap = document.getElementById('autoWrapInput').checked;
+                    
+                    // 将微秒转换为毫秒
+                    const intervalMs = timestampInterval / 1000;
+                    
+                    // 如果距离上次数据超过设置的间隔，或者缓冲区为空，添加时间戳
+                    const shouldAddTimestamp = (now - lastDataTime > intervalMs) || dataBuffer.length === 0;
                     
                     if (shouldAddTimestamp && dataBuffer.length > 0) {
                         // 先输出之前缓冲的数据
                         flushDataBuffer();
                     }
                     
-                    if (shouldAddTimestamp) {
+                    if (shouldAddTimestamp && showTimestamp) {
                         const timestamp = new Date().toLocaleTimeString('zh-CN', { 
                             hour12: false,
                             hour: '2-digit',
@@ -1379,10 +1413,22 @@
                             fractionalSecondDigits: 3
                         });
                         dataBuffer = `[${timestamp}] `;
+                    } else if (shouldAddTimestamp && !showTimestamp) {
+                        dataBuffer = '';
+                    }
+                    
+                    // 根据格式处理数据
+                    let processedData = data;
+                    if (recvFormat === 'hex') {
+                        // 转换为十六进制显示
+                        const buffer = Buffer.from(data, 'utf8');
+                        processedData = Array.from(buffer)
+                            .map(byte => byte.toString(16).padStart(2, '0').toUpperCase())
+                            .join(' ') + ' ';
                     }
                     
                     // 添加数据到缓冲区
-                    dataBuffer += data;
+                    dataBuffer += processedData;
                     lastDataTime = now;
                     
                     // 清除之前的定时器
@@ -1390,8 +1436,8 @@
                         clearTimeout(dataTimeout);
                     }
                     
-                    // 设置定时器，100ms后输出缓冲区内容
-                    dataTimeout = setTimeout(flushDataBuffer, 100);
+                    // 设置定时器，根据设置的间隔后输出缓冲区内容
+                    dataTimeout = setTimeout(flushDataBuffer, Math.max(intervalMs, 10));
                     
                     // 记录到日志（减少日志频率）
                     if (shouldAddTimestamp) {
@@ -1405,7 +1451,9 @@
                 if (dataBuffer.length > 0) {
                     const dataContent = document.getElementById('dataContent');
                     if (dataContent) {
-                        dataContent.value += dataBuffer + '\n';
+                        const autoWrap = document.getElementById('autoWrapInput').checked;
+                        const lineEnding = autoWrap ? '\n' : '';
+                        dataContent.value += dataBuffer + lineEnding;
                         dataContent.scrollTop = dataContent.scrollHeight;
                     }
                     dataBuffer = '';
@@ -1470,12 +1518,14 @@
             
             
             // 添加配置变更监听器
-            ['baudrateSelect', 'databitsSelect', 'stopbitsSelect', 'paritySelect'].forEach(id => {
+            ['baudrateSelect', 'databitsSelect', 'stopbitsSelect', 'paritySelect', 'recvFormatSelect'].forEach(id => {
                 const element = document.getElementById(id);
                 if (element) {
                     element.addEventListener('change', function() {
                         updateSerialConfigStatus();
-                        addLogEntry(`配置更新: ${this.previousElementSibling.textContent} = ${this.options[this.selectedIndex].text}`, 'info');
+                        const label = this.previousElementSibling ? this.previousElementSibling.textContent : this.title || '设置';
+                        const value = this.options ? this.options[this.selectedIndex].text : this.value;
+                        addLogEntry(`配置更新: ${label} = ${value}`, 'info');
                         
                         // 同步设置到面板窗口
                         const settingsData = {
@@ -1483,7 +1533,52 @@
                             baudrate: document.getElementById('baudrateSelect').value,
                             databits: document.getElementById('databitsSelect').value,
                             stopbits: document.getElementById('stopbitsSelect').value,
-                            parity: document.getElementById('paritySelect').value
+                            parity: document.getElementById('paritySelect').value,
+                            recvFormat: document.getElementById('recvFormatSelect').value,
+                            timestampInterval: document.getElementById('timestampIntervalInput').value,
+                            showTimestamp: document.getElementById('showTimestampInput').checked,
+                            autoWrap: document.getElementById('autoWrapInput').checked
+                        };
+                        ipcRenderer.invoke('sync-data-to-panels', settingsData);
+                    });
+                }
+            });
+            
+            // 添加接收设置的数值输入和复选框监听器
+            ['timestampIntervalInput'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('change', function() {
+                        const label = this.previousElementSibling ? this.previousElementSibling.textContent : this.title || '设置';
+                        addLogEntry(`接收设置更新: ${label} = ${this.value} μs`, 'info');
+                        
+                        // 同步设置
+                        const settingsData = {
+                            type: 'settings-update',
+                            timestampInterval: this.value,
+                            showTimestamp: document.getElementById('showTimestampInput').checked,
+                            autoWrap: document.getElementById('autoWrapInput').checked,
+                            recvFormat: document.getElementById('recvFormatSelect').value
+                        };
+                        ipcRenderer.invoke('sync-data-to-panels', settingsData);
+                    });
+                }
+            });
+            
+            ['showTimestampInput', 'autoWrapInput'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('change', function() {
+                        const label = this.previousElementSibling ? this.previousElementSibling.textContent : this.title || '设置';
+                        addLogEntry(`接收设置更新: ${label} = ${this.checked ? '开启' : '关闭'}`, 'info');
+                        
+                        // 同步设置
+                        const settingsData = {
+                            type: 'settings-update',
+                            timestampInterval: document.getElementById('timestampIntervalInput').value,
+                            showTimestamp: document.getElementById('showTimestampInput').checked,
+                            autoWrap: document.getElementById('autoWrapInput').checked,
+                            recvFormat: document.getElementById('recvFormatSelect').value
                         };
                         ipcRenderer.invoke('sync-data-to-panels', settingsData);
                     });
